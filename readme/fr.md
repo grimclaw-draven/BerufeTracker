@@ -51,7 +51,7 @@ Pour **WoW Forever**, dans la langue de votre client de jeu : anglais, allemand,
 
 ## Limites
 
-- Les noms d'objets, de maîtres, de marchands et de gisements proviennent du jeu et de QuestieDB. Pour l'italien, et pour les quelques recettes sans objet fabriqué (comme les enchantements), les noms s'affichent en anglais. Les emplacements des recettes ne sont disponibles qu'en allemand et en anglais.
+- Les noms d'objets, de maîtres, de marchands et de gisements proviennent du jeu et de QuestieDB. Pour l'italien, et pour les quelques recettes sans objet fabriqué (comme les enchantements), les noms s'affichent en anglais.
 - Les distances sont à vol d'oiseau et ne valent que sur le même continent.
 - Toutes les recettes n'ont pas d'emplacement connu.
 - Les données des marchands et des emplacements proviennent de QuestieDB et peuvent contenir quelques erreurs.

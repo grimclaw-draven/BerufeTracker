@@ -51,7 +51,7 @@ Para **WoW Forever**, en el idioma de tu cliente de juego: inglés, alemán, fra
 
 ## Limitaciones
 
-- Los nombres de objetos, instructores, vendedores y nodos proceden del juego y de QuestieDB. En italiano, y para las pocas recetas sin objeto fabricado (como los encantamientos), los nombres aparecen en inglés. Las ubicaciones de las recetas solo están disponibles en alemán e inglés.
+- Los nombres de objetos, instructores, vendedores y nodos proceden del juego y de QuestieDB. En italiano, y para las pocas recetas sin objeto fabricado (como los encantamientos), los nombres aparecen en inglés.
 - Las distancias son en línea recta y solo valen en el mismo continente.
 - No todas las recetas tienen una ubicación conocida.
 - Los datos de vendedores y ubicaciones proceden de QuestieDB y pueden contener algún error.

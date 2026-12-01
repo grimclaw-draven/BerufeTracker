@@ -51,7 +51,7 @@ Für **WoW Forever**, in der Sprache deines Spiel-Clients: Englisch, Deutsch, Fr
 
 ## Grenzen
 
-- Namen von Items, Lehrern, Händlern und Vorkommen kommen aus dem Spiel und aus der QuestieDB. Bei Italienisch und bei den wenigen Rezepten ohne hergestelltes Item (etwa Verzauberungen) stehen sie auf Englisch. Fundorte von Rezepten gibt es nur auf Deutsch und Englisch.
+- Namen von Items, Lehrern, Händlern und Vorkommen kommen aus dem Spiel und aus der QuestieDB. Bei Italienisch und bei den wenigen Rezepten ohne hergestelltes Item (etwa Verzauberungen) stehen sie auf Englisch.
 - Entfernungen sind Luftlinie und gelten nur auf demselben Kontinent.
 - Nicht für jedes Rezept ist ein Fundort bekannt.
 - Händler- und Fundortdaten stammen aus der QuestieDB. Sie können einzelne Fehler enthalten.

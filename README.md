@@ -51,7 +51,7 @@ For **WoW Forever**, in the language of your game client: English, German, Frenc
 
 ## Limitations
 
-- Item, trainer, vendor and node names come from the game and from QuestieDB. For Italian, and for the few recipes without a crafted item (such as enchantments), names fall back to English. Recipe locations are only available in German and English.
+- Item, trainer, vendor and node names come from the game and from QuestieDB. For Italian, and for the few recipes without a crafted item (such as enchantments), names fall back to English.
 - Distances are straight-line and only apply on the same continent.
 - Not every recipe has a known location.
 - Vendor and location data come from QuestieDB and may contain individual errors.

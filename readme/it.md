@@ -51,7 +51,7 @@ Per **WoW Forever**, nella lingua del tuo client di gioco: inglese, tedesco, fra
 
 ## Limitazioni
 
-- I nomi di oggetti, istruttori, mercanti e punti di raccolta provengono dal gioco e da QuestieDB. In italiano, e per le poche ricette senza oggetto creato (come gli incantamenti), i nomi vengono mostrati in inglese. I luoghi delle ricette sono disponibili solo in tedesco e in inglese.
+- I nomi di oggetti, istruttori, mercanti e punti di raccolta provengono dal gioco e da QuestieDB. In italiano, e per le poche ricette senza oggetto creato (come gli incantamenti), i nomi vengono mostrati in inglese.
 - Le distanze sono in linea d'aria e valgono solo sullo stesso continente.
 - Non tutte le ricette hanno un luogo noto.
 - I dati su mercanti e luoghi provengono da QuestieDB e possono contenere singoli errori.
