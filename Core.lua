@@ -70,8 +70,74 @@ function BT.RecipeItemName(rc)
     return GameItemName(id) or (LD.r and LD.r[rc.en]) or rc.en
 end
 
--- Fundort eines Rezept-Items: deutsch aus den Daten, sonst englisch (dafür gibt es eine Vorlage).
+-- ID eines Rezept-Items (eigene Rezepte: rc.id, Guide-Schritte: über Costs.lua)
+function BT.RecipeItemID(rc)
+    if not rc then return nil end
+    if rc.id then return rc.id end
+    local data = rc.slug and BT.COSTS and BT.COSTS.recipe and BT.COSTS.recipe[rc.slug]
+    return data and data.id
+end
+
+local function ZoneName(m)
+    if BT.MapName then return BT.MapName(m) end
+    return tostring(m)
+end
+
+-- Fundort aus RecipeVendors.lua: nächster Händler, Quests mit Questgeber, Drops/Weltdrop.
+-- Mehrere Quellen untereinander (eine Zeile je Quelle).
+function BT.RecipeSourceText(id)
+    if not id then return nil end
+    local parts = {}
+    local vendors = BT.RECIPE_VENDORS and BT.RECIPE_VENDORS[id]
+    if vendors then
+        local list = BT.NearestNpcs({ npcs = vendors })
+        if list[1] then
+            local text = L["Händler: %s (%s)"]:format(BT.NpcName(list[1].npc), BT.NpcPlace(list[1]))
+            if #list > 1 then text = text .. " " .. L["und %d weitere"]:format(#list - 1) end
+            parts[#parts + 1] = text
+        else
+            parts[#parts + 1] = L["Händler nur bei der anderen Fraktion"]
+        end
+    end
+    for index, quest in ipairs(BT.RECIPE_QUESTS and BT.RECIPE_QUESTS[id] or {}) do
+        if index > 2 then break end
+        local name = DE and quest.de or quest.n
+        if not name then
+            -- Name der Quest unbekannt: nur der Questgeber
+            if quest.g then parts[#parts + 1] = L["Quest bei %s (%s)"]:format(BT.NpcName(quest.g), ZoneName(quest.g.m)) end
+        elseif quest.g then
+            parts[#parts + 1] = L["Quest: %s (bei %s, %s)"]:format(name, BT.NpcName(quest.g), ZoneName(quest.g.m))
+        else
+            parts[#parts + 1] = L["Quest: %s"]:format(name)
+        end
+    end
+    local drops = BT.RECIPE_DROPS and BT.RECIPE_DROPS[id]
+    if drops then
+        local zones = {}
+        for _, m in ipairs(drops.z or {}) do zones[#zones + 1] = ZoneName(m) end
+        local where = #zones > 0 and (" (" .. table.concat(zones, ", ") .. ")") or ""
+        if drops.w then
+            parts[#parts + 1] = #zones > 0 and L["Weltdrop, häufig in %s"]:format(table.concat(zones, ", ")) or L["Weltdrop"]
+        elseif drops.mobs and #drops.mobs > 0 then
+            local names = {}
+            for index, mob in ipairs(drops.mobs) do
+                if index <= 3 then names[#names + 1] = BT.NpcName(mob) end
+            end
+            local more = #drops.mobs > 3 and (" " .. L["und %d weitere"]:format(#drops.mobs - 3)) or ""
+            parts[#parts + 1] = L["Drop: %s"]:format(table.concat(names, ", ") .. more) .. where
+        else
+            parts[#parts + 1] = L["Drop"] .. where
+        end
+    end
+    if #parts == 0 then return nil end
+    return table.concat(parts, "\n")
+end
+
+-- Fundort eines Rezept-Items: zuerst aus den Fundort-Daten (nächster Händler, Quest, Drop), sonst der Text des Guides
+-- (deutsch aus den Daten, sonst englisch, dafür gibt es eine Vorlage).
 function BT.RecipeWhere(rc)
+    local known = BT.RecipeSourceText(BT.RecipeItemID(rc))
+    if known then return known end
     if not rc.where then return nil end
     if DE then return rc.where end
     local en = BT.RECIPE_WHERE_EN and BT.RECIPE_WHERE_EN[rc.slug]
@@ -83,6 +149,7 @@ end
 
 function BT.NpcName(npc)
     if DE then return npc.de or npc.n end
+    if npc.obj then return (LD.o and LD.o[npc.id]) or npc.n end -- Questgeber-Objekt (z. B. Steckbrief)
     return (npc.id and LD.n and LD.n[npc.id]) or npc.n
 end
 
@@ -654,7 +721,7 @@ function BT.NearestNpcs(rank)
     for _, npc in ipairs(rank.npcs) do
         if not letter or npc.f:find(letter, 1, true) then
             local entry = { npc = npc, located = continent ~= nil }
-            if continent and npc.m then
+            if continent and npc.m and npc.x and npc.y then -- ohne x/y (Ort unbekannt): keine Entfernung
                 local c, x, y = NpcWorld(npc)
                 if c == continent then entry.distance = math.sqrt((x - px) ^ 2 + (y - py) ^ 2) end
             end
@@ -733,7 +800,7 @@ function BT.SetWaypoint(entry, note)
     local name = BT.NpcName(npc)
     local tag = "|cffffcc00BerufeTracker:|r "
     local suffix = note and (" - " .. note) or ""
-    if not npc.m then
+    if not (npc.m and npc.x and npc.y) then -- ohne Koordinaten: nur Name und Gebiet nennen
         print(tag .. name .. ": " .. place .. " " .. L["(keine Koordinaten für eine Markierung)"] .. suffix)
         return false
     end

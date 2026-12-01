@@ -223,8 +223,24 @@ function BT.CraftOrFindRecipe(profKey, step, itemKey, count)
             BT.CycleWaypoint("recipe:" .. tpl.rc.id, list, L["Rezept kaufen: %s"]:format(name), L["Händler %d von %d"])
             return true
         end
-        local where = step and step.rc and BT.RecipeWhere and BT.RecipeWhere(step.rc)
-        print(tag .. L["Rezept fehlt: %s"]:format(name) .. (where and (" - " .. where) or (" - " .. L["kein Händler bekannt"])))
+        -- keine Händler (oder nur bei der anderen Fraktion): Questgeber, dann droppende Gegner
+        local givers = {}
+        for _, quest in ipairs(BT.RECIPE_QUESTS and BT.RECIPE_QUESTS[tpl.rc.id] or {}) do
+            if quest.g then givers[#givers + 1] = quest.g end
+        end
+        list = #givers > 0 and BT.NearestNpcs({ npcs = givers }) or {}
+        if #list > 0 then
+            BT.CycleWaypoint("recipequest:" .. tpl.rc.id, list, L["Rezept über Quest: %s"]:format(name), L["Questgeber %d von %d"])
+            return true
+        end
+        local drops = BT.RECIPE_DROPS and BT.RECIPE_DROPS[tpl.rc.id]
+        list = drops and drops.mobs and BT.NearestNpcs({ npcs = drops.mobs }) or {}
+        if #list > 0 then
+            BT.CycleWaypoint("recipedrop:" .. tpl.rc.id, list, L["Rezept-Drop: %s"]:format(name), L["Gegner %d von %d"])
+            return true
+        end
+        local where = BT.RecipeWhere and BT.RecipeWhere(step and step.rc or tpl.rc)
+        print(tag .. L["Rezept fehlt: %s"]:format(name) .. (where and (" - " .. (where:gsub("\n", "; "))) or (" - " .. L["kein Händler bekannt"])))
         return true
     end
     local rank = RankFor(prof, tpl.l)

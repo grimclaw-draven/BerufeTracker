@@ -924,6 +924,8 @@ local function BuildRoute(list)
             -- gelernte Berufe des Charakters oben, auch Sammelberufe (sie sind Hauptberufe)
             group = (BT.IsCurrentProf(prof.key) and current) or (prof.gather and gathering) or others
         end
+        -- "Nur Offenes": fertige Berufe (Skill 300) ganz ausblenden (noch nicht gelernte bleiben)
+        if group and group ~= learnable and onlyMissing and (BT.Skill(prof.key) or 0) >= 300 then group = nil end
         if group then group[#group + 1] = prof end
     end
     -- Dieser Charakter: erst die Hauptberufe, dann Erste Hilfe und Kochkunst, Angeln zuletzt (sonst alphabetisch)
