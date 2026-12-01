@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1
+
+- „Nur Offenes“ blendet Berufe mit Skill 300 jetzt ganz aus
+- Fehlende Rezepte zeigen, wo es sie gibt: nächster Händler, Quest mit Questgeber oder Gegner und Gebiete, in denen sie droppen
+- Klick auf ein fehlendes Rezept: Wegpunkt zum Händler, sonst zum Questgeber oder zu einem Gegner, der es droppt; jeder weitere Klick springt zum nächsten („Questgeber 1 von 2“)
+- Viele weitere Händlerrezepte von WoW Forever haben einen Preis und werden jetzt in den berechneten Wegen berücksichtigt, deren Empfehlungen sich dadurch ändern können
+- Rezepte und Reagenzien auf dem aktuellen Stand der Spieldaten von WoW Forever; auch Fundorte, Händler und Sammelgebiete sind aktualisiert
+- Ist kein genauer Ort bekannt, stehen Name und, falls vorhanden, Gebiet ohne Wegpunkt da
+
 ## 1.5.0
 
 - Sammelgebiete: Unter Kräuterkunde, Bergbau, Kürschnerei und Angeln zeigt die Route die besten Karten für deinen aktuellen Skill nach Dichte und Nähe, mit dem Skill-Bereich, in dem sie sich lohnen, und eingefärbt nach Schwierigkeit. Klick öffnet die Karte, Rechtsklick blendet alles wieder aus

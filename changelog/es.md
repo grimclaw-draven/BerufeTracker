@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1
+
+- «Solo pendientes» ahora oculta por completo las profesiones con habilidad 300
+- Las recetas que faltan muestran dónde conseguirlas: vendedor más cercano, misión y quién la da, o enemigos y zonas donde caen
+- Clic en una receta que falta: punto de ruta al vendedor o, si no hay, a quien da la misión o a un enemigo que la suelta; cada clic siguiente pasa al siguiente
+- Muchas más recetas de vendedor de WoW Forever tienen precio y se tienen en cuenta en las rutas calculadas, cuyas recomendaciones pueden cambiar
+- Recetas y componentes actualizados con los datos de juego actuales de WoW Forever; también ubicaciones, vendedores y zonas de recolección
+- Si no se conoce el lugar exacto, se muestran el nombre y, si está disponible, la zona, sin punto de ruta
+
 ## 1.5.0
 
 - Zonas de recolección: bajo Herboristería, Minería, Desuello y Pesca la ruta muestra los mejores mapas para tu habilidad actual por densidad y cercanía, con el rango en que compensan y coloreados por dificultad. Clic abre el mapa, clic derecho lo oculta todo

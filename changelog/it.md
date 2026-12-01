@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1
+
+- "Solo mancanti" ora nasconde del tutto le professioni con abilità 300
+- Le ricette mancanti mostrano dove ottenerle: mercante più vicino, missione con chi la assegna, oppure nemici e zone in cui si trovano
+- Clic su una ricetta mancante: waypoint al mercante, altrimenti a chi assegna la missione o a un nemico che la lascia; ogni clic successivo passa al successivo
+- Molte altre ricette dei mercanti di WoW Forever hanno un prezzo e sono considerate nei percorsi calcolati, i cui consigli possono cambiare
+- Ricette e reagenti aggiornati ai dati di gioco attuali di WoW Forever; aggiornati anche luoghi, mercanti e zone di raccolta
+- Se il luogo esatto non è noto, vengono mostrati il nome e, se disponibile, la zona, senza waypoint
+
 ## 1.5.0
 
 - Zone di raccolta: sotto Erbalismo, Estrazione, Scuoiatura e Pesca il percorso mostra le mappe migliori per la tua abilità attuale per densità e vicinanza, con l'intervallo in cui convengono e colorate per difficoltà. Clic apre la mappa, clic destro nasconde tutto

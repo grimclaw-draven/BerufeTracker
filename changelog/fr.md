@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1
+
+- « Restant seulement » masque désormais entièrement les métiers à 300
+- Les recettes manquantes indiquent où les obtenir : marchand le plus proche, quête et son donneur, ou ennemis et zones où elles tombent
+- Clic sur une recette manquante : point de passage vers le marchand, sinon vers le donneur de quête ou un ennemi qui la laisse tomber ; chaque clic suivant passe au suivant
+- Bien plus de recettes de marchands de WoW Forever ont un prix et sont prises en compte dans les chemins calculés, dont les recommandations peuvent changer
+- Recettes et composants mis à jour avec les données de jeu actuelles de WoW Forever ; emplacements, marchands et zones de récolte également
+- Si le lieu exact est inconnu, le nom et, si possible, la zone s'affichent sans point de passage
+
 ## 1.5.0
 
 - Zones de récolte : sous Herboristerie, Minage, Dépeçage et Pêche, le parcours liste les meilleures cartes pour votre compétence actuelle selon densité et distance, avec la plage où elles sont rentables et colorées selon la difficulté. Clic : ouvre la carte, clic droit : tout masquer

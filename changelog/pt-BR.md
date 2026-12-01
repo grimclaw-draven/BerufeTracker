@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1
+
+- "Só pendentes" agora oculta por completo as profissões com perícia 300
+- Receitas que faltam mostram onde obtê-las: vendedor mais próximo, missão e quem a oferece, ou inimigos e áreas onde elas caem
+- Clique em uma receita que falta: ponto de rota até o vendedor ou, se não houver, até quem oferece a missão ou um inimigo que a deixa cair; cada clique seguinte vai ao próximo
+- Muito mais receitas de vendedores do WoW Forever têm preço e são consideradas nos caminhos calculados, cujas recomendações podem mudar
+- Receitas e reagentes atualizados com os dados de jogo atuais do WoW Forever; locais, vendedores e áreas de coleta também
+- Se o local exato não for conhecido, aparecem o nome e, se disponível, a área, sem ponto de rota
+
 ## 1.5.0
 
 - Áreas de coleta: em Herborismo, Mineração, Esfolamento e Pesca a rota mostra os melhores mapas para sua perícia atual por densidade e proximidade, com a faixa em que compensam e coloridos pela dificuldade. Clique abre o mapa, clique direito oculta tudo

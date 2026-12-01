@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1
+
+- "Open only" now hides professions at skill 300 completely
+- Missing recipes show where to get them: nearest vendor, quest with quest giver, or the enemies and areas that drop them
+- Click on a missing recipe: waypoint to the vendor, otherwise to the quest giver or an enemy that drops it; each further click goes to the next one ("quest giver 1 of 2")
+- Many more WoW Forever vendor recipes have a price and are now considered by the calculated routes, so their recommendations can change
+- Recipes and reagents updated to the current WoW Forever game data; locations, vendors and gathering areas updated too
+- If no exact location is known, the name and, if available, the area are shown without a waypoint
+
 ## 1.5.0
 
 - Gathering areas: under Herbalism, Mining, Skinning and Fishing the route lists the best maps for your current skill, by density and distance, with the skill range in which each pays off and colored by difficulty. Click opens the map, right-click hides everything again
