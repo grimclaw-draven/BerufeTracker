@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- New "Settings" tab: filter, "Open only", which stock counts, leaving out gathering professions, highlight and sound; the header of route and materials is slimmer
+- Choose which materials count as available: all characters of your faction, only the current character (bags, bank, mail) or only its bags
+- Calculated routes update a few seconds after looting, a skill-up or a new recipe, in the background without lag (waiting during combat); button "Recalculate routes" in the route
+- Purchase cost now sits fixed at the bottom of route and materials
+- Shift-click on a material searches it in the auction house or links it in chat, like in your bags
+- Calculated routes use your stock more sensibly: materials that would run out anyway no longer count as free, so cheaper recipes are chosen
+- Trainer recipes are only suggested from the skill at which WoW Forever teaches them (e.g. Simple Poultice from 90, Healing Potion from 110); taken-over guide sections respect this too
+- Fixed: a recipe learnable just below your skill (e.g. Red Woolen Bag at 91) was suggested as if its pattern were free
+- Fixed: the combined loop route on the map did not update after newly learned spawn points
+- Selection buttons now always look highlighted
+
 ## 1.5.1
 
 - "Open only" now hides professions at skill 300 completely

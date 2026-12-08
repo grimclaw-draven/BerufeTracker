@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- Nuova scheda «Impostazioni»: filtro, «Solo mancanti», quali scorte contano, escludere le professioni di raccolta, evidenziazione e suono; l'intestazione di percorso e materiali è più snella
+- Scegli quali materiali contano come disponibili: tutti i personaggi della fazione, solo il personaggio attuale (borse, banca, posta) o solo le sue borse
+- I percorsi calcolati si aggiornano qualche secondo dopo un bottino, un punto abilità o una nuova ricetta, in background senza scatti (in combattimento si attende); pulsante «Ricalcola i percorsi» nel percorso
+- Il costo d'acquisto ora è fisso in basso in percorso e materiali
+- Maiusc+clic su un materiale lo cerca nella casa d'aste o lo inserisce nella chat, come nelle borse
+- I percorsi calcolati usano meglio le tue scorte: i materiali che finirebbero comunque non contano più come gratuiti, così vengono scelte ricette più economiche
+- Le ricette degli istruttori vengono proposte solo dall'abilità a cui WoW Forever le insegna; anche le sezioni di guida riprese lo rispettano
+- Corretto: una ricetta apprendibile appena sotto la tua abilità veniva proposta come se lo schema fosse gratuito
+- Corretto: il percorso comune sulla mappa non si aggiornava dopo nuovi punti di raccolta appresi
+- I pulsanti di selezione ora appaiono sempre evidenziati
+
 ## 1.5.1
 
 - "Solo mancanti" ora nasconde del tutto le professioni con abilità 300

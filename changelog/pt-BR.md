@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- Nova aba "Configurações": filtro, "Só pendentes", qual estoque conta, excluir profissões de coleta, destaque e som; o cabeçalho de rota e materiais ficou mais enxuto
+- Escolha quais materiais contam como disponíveis: todos os personagens da facção, só o personagem atual (bolsas, banco, correio) ou só as bolsas dele
+- As rotas calculadas se atualizam alguns segundos depois de saquear, subir um ponto ou aprender uma receita, em segundo plano sem travar (aguardando durante o combate); botão "Recalcular rotas" na rota
+- O custo de compra agora fica fixo embaixo em rota e materiais
+- Shift+clique em um material pesquisa-o na casa de leilões ou o insere no chat, como nas bolsas
+- As rotas calculadas usam melhor o seu estoque: materiais que acabariam de qualquer forma não contam mais como grátis, assim receitas mais baratas são escolhidas
+- Receitas de instrutor só são sugeridas a partir da perícia em que o WoW Forever as ensina (ex.: Poção de Cura a partir de 110); seções de guias adotadas também respeitam isso
+- Corrigido: uma receita aprendível logo abaixo da sua perícia era sugerida como se o molde fosse grátis
+- Corrigido: a rota combinada no mapa não era atualizada após novos pontos de coleta aprendidos
+- Os botões de seleção agora sempre aparecem destacados
+
 ## 1.5.1
 
 - "Só pendentes" agora oculta por completo as profissões com perícia 300

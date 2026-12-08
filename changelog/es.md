@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- Nueva pestaña «Opciones»: filtro, «Solo pendientes», qué existencias cuentan, excluir profesiones de recolección, resaltado y sonido; la cabecera de ruta y materiales es más compacta
+- Puedes elegir qué materiales cuentan como disponibles: todos los personajes de la facción, solo el personaje actual (bolsas, banco, correo) o solo sus bolsas
+- Las rutas calculadas se actualizan unos segundos después de despojar, subir un punto o aprender una receta, en segundo plano sin tirones (esperando durante el combate); botón «Recalcular rutas» en la ruta
+- El coste de compra está ahora fijo abajo en ruta y materiales
+- Mayús+clic en un material lo busca en la casa de subastas o lo enlaza en el chat, como en las bolsas
+- Las rutas calculadas usan mejor tus existencias: los materiales que se agotarían de todos modos ya no cuentan como gratis, así se eligen recetas más baratas
+- Las recetas de instructor solo se sugieren desde la habilidad con la que WoW Forever las enseña (p. ej. Poción de curación desde 110); también las secciones de guías adoptadas lo respetan
+- Corregido: una receta que se aprende justo por debajo de tu habilidad se sugería como si el patrón fuera gratis
+- Corregido: la ruta combinada del mapa no se actualizaba tras aprender nuevos puntos de recolección
+- Los botones de selección ahora siempre se ven resaltados
+
 ## 1.5.1
 
 - «Solo pendientes» ahora oculta por completo las profesiones con habilidad 300

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- Nouvel onglet « Options » : filtre, « Restant seulement », stock pris en compte, exclusion des métiers de récolte, mise en évidence et son ; l'en-tête du parcours et des composants est plus compact
+- Choix des matériaux comptés comme disponibles : tous les personnages de la faction, seulement le personnage actuel (sacs, banque, courrier) ou seulement ses sacs
+- Les parcours calculés se mettent à jour quelques secondes après un butin, un point de compétence ou une nouvelle recette, en arrière-plan sans saccades (attente pendant le combat) ; bouton « Recalculer les parcours » dans le parcours
+- Le coût d'achat est désormais fixé en bas du parcours et des composants
+- Maj+clic sur un matériau le recherche à l'hôtel des ventes ou l'insère dans le chat, comme dans les sacs
+- Les parcours calculés utilisent mieux votre stock : les matériaux qui s'épuiseraient de toute façon ne comptent plus comme gratuits, des recettes moins chères sont donc choisies
+- Les recettes de maître ne sont proposées qu'à partir de la compétence à laquelle WoW Forever les enseigne (p. ex. Potion de soins à 110) ; les sections de guides reprises le respectent aussi
+- Corrigé : une recette apprenable juste sous votre compétence était proposée comme si le patron était gratuit
+- Corrigé : le parcours commun sur la carte ne se mettait pas à jour après de nouveaux points de récolte appris
+- Les boutons de sélection sont désormais toujours mis en évidence
+
 ## 1.5.1
 
 - « Restant seulement » masque désormais entièrement les métiers à 300

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- Neuer Tab „Einstellungen“: Filter, „Nur Offenes“, welcher Bestand zählt, Sammelberufe ausschließen, Hervorheben und Ton; die Kopfzeile von Route und Materialien ist schlanker
+- Wählbar, welches Material als vorhanden zählt: alle Charaktere der Fraktion, nur der aktuelle Charakter (Taschen, Bank, Post) oder nur dessen Taschen
+- Berechnete Wege aktualisieren sich ein paar Sekunden nach dem Looten, einem Skillpunkt oder einem neuen Rezept, im Hintergrund ohne Ruckeln (im Kampf wird gewartet); Knopf „Wege neu berechnen“ in der Route
+- Kaufkosten stehen jetzt fest unten in Route und Materialien
+- Umschalt+Klick auf ein Material sucht es im Auktionshaus oder fügt es in den Chat ein, wie in den Taschen
+- Berechnete Wege nutzen den Bestand sinnvoller: Material, das ohnehin aufgebraucht würde, zählt nicht mehr als gratis, dadurch werden günstigere Rezepte gewählt
+- Lehrer-Rezepte werden erst ab dem Skill vorgeschlagen, ab dem WoW Forever sie lehrt (z. B. Einfache Schlammpackung ab 90, Heiltrank ab 110); auch übernommene Guide-Abschnitte halten sich daran
+- Behoben: Ein Rezept, das knapp unter dem eigenen Skill lernbar ist (z. B. Rote Wolltasche bei 91), wurde vorgeschlagen, als wäre das Muster gratis
+- Behoben: Der gemeinsame Rundweg auf der Karte blieb nach neu gelernten Fundstellen alt
+- Auswahlknöpfe sehen jetzt immer hervorgehoben aus
+
 ## 1.5.1
 
 - „Nur Offenes“ blendet Berufe mit Skill 300 jetzt ganz aus
