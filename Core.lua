@@ -1,5 +1,5 @@
 -- BerufeTracker: Scannt Taschen/Bank/Post aller Charaktere und rechnet den offenen Materialbedarf aus.
-local ADDON, BT = ...
+local _, BT = ...
 local L = BT.L
 local LD = BT.LD or {}
 local DE = BT.LOCALE == "deDE"
@@ -228,6 +228,15 @@ end
 
 local DB
 local SECTIONS = { "bags", "bank", "mail" }
+local BAG_SECTIONS = { "bags" }
+
+-- Welcher Bestand zählt (Tab Einstellungen, opt.stockScope): nil = alle Charaktere der eigenen Fraktion,
+-- "char" = nur der aktuelle Charakter (Taschen, Bank, Post), "bags" = nur dessen Taschen.
+-- Aktueller Charakter = der im Filter gewählte, sonst der eingeloggte.
+function BT.StockChar()
+    if not (DB and DB.opt.stockScope) then return nil end
+    return BT.FocusChar() or BT.me
+end
 BT.totals, BT.byChar, BT.result, BT.imported = {}, {}, {}, {}
 
 local function NumBags() return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 end
@@ -988,7 +997,8 @@ end
 local function InputSignature(totals)
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     -- Einstellungen: ändern sie sich, wird sofort neu gerechnet
-    local ctx = { tostring(DB.opt.matFilter), tostring(BT.me), tostring(DB.opt.noGather), tostring(faction) }
+    local ctx = { tostring(DB.opt.matFilter), tostring(BT.me), tostring(DB.opt.noGather), tostring(faction),
+        "stock" .. tostring(DB.opt.stockScope) }
     for key, value in pairs(DB.opt.skill) do ctx[#ctx + 1] = "s" .. key .. value end
     for key in pairs(DB.opt.off) do ctx[#ctx + 1] = "o" .. key end
     table.sort(ctx, function(a, b) return tostring(a) < tostring(b) end)
@@ -1020,9 +1030,11 @@ end
 
 function BT.Solve()
     local totals, byChar = {}, {}
+    local only = BT.StockChar()
+    local sections = DB.opt.stockScope == "bags" and BAG_SECTIONS or SECTIONS
     for _, id in ipairs(BT.CharIds()) do
-        if not BT.IsIgnored(id) and BT.SameFaction(id) then
-            for _, section in ipairs(SECTIONS) do
+        if (not only or id == only) and not BT.IsIgnored(id) and BT.SameFaction(id) then
+            for _, section in ipairs(sections) do
                 local src = BT.Source(id, section)
                 for key, count in pairs(src or {}) do
                     totals[key] = (totals[key] or 0) + count
@@ -1118,10 +1130,10 @@ function BT.Solve()
     BT.needTotal, BT.haveTotal = needTotal, haveTotal
     local cost, unpriced = 0, 0
     for key, res in pairs(result) do
-        local share = BT.CraftShare(res)
-        if (not BT.RECIPES[key] or res.buy) and res.missing > 0 and share > 0 then
+        local part = BT.CraftShare(res)
+        if (not BT.RECIPES[key] or res.buy) and res.missing > 0 and part > 0 then
             local price = BT.Price(key)
-            if price then cost = cost + price * res.missing * share else unpriced = unpriced + 1 end
+            if price then cost = cost + price * res.missing * part else unpriced = unpriced + 1 end
         end
     end
     BT.cost, BT.unpriced = cost, unpriced
@@ -1160,6 +1172,8 @@ function BT.Update()
     BT.Solve()
     if BT.RefreshUI then BT.RefreshUI() end
     if BT.RefreshProfessionMarks then BT.RefreshProfessionMarks() end
+    -- geänderter Bestand (z. B. beim Looten), Skill oder Rezept: berechnete Wege kurz danach im Hintergrund erneuern
+    if BT.SchedulePlanRefresh then BT.SchedulePlanRefresh() end
 end
 
 local queued = {}

@@ -1,9 +1,10 @@
 -- BerufeTracker: Fenster mit den Tabs Route, Materialien und Charaktere.
-local ADDON, BT = ...
+local _, BT = ...
 local L = BT.L
 
-local WIDTH, ROW_HEIGHT, MATERIALS, ROUTE, CHARS = 700, 22, 1, 2, 3
-local MIN_WIDTH, MIN_HEIGHT, CONTENT_TOP, CONTENT_BOTTOM = 700, 360, 106, 12
+local WIDTH, ROW_HEIGHT, MATERIALS, ROUTE, CHARS, SETTINGS = 700, 22, 1, 2, 3, 4
+local MIN_WIDTH, MIN_HEIGHT, CONTENT_TOP, CONTENT_BOTTOM = 700, 360, 84, 32
+local SETTINGS_HEIGHT = 440 -- Tab Einstellungen passt ganz hinein
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local tab, window = ROUTE, nil
 local rows = {}
@@ -82,6 +83,14 @@ local function FitButtonText(button, font)
     text:SetPoint("LEFT", 6, 0)
     text:SetPoint("RIGHT", -18, 0)
     text:SetWordWrap(false)
+end
+
+-- Auswahlknopf: immer so hell wie beim Überfahren (rot, Schrift gold), beim Überfahren Schrift weiß
+local function StyleDropdown(button, small)
+    button:SetNormalFontObject(small and "GameFontNormalSmall" or "GameFontNormal")
+    button:SetHighlightFontObject(small and "GameFontHighlightSmall" or "GameFontHighlight")
+    button:SetDisabledFontObject(small and "GameFontDisableSmall" or "GameFontDisable")
+    button:LockHighlight()
 end
 
 local function AddDropArrow(button)
@@ -177,7 +186,6 @@ local AddNeedLines -- weiter unten, gleiche Darstellung wie im Item-Tooltip des 
 
 local function ItemTooltip(row)
     local key, res = row.entry.key, BT.result[row.entry.key]
-    local item = BT.ITEMS[key]
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine(BT.ItemName(key), 1, 1, 1)
     AddNeedLines(GameTooltip, key, true)
@@ -216,7 +224,44 @@ local function ItemTooltip(row)
             GameTooltip:AddDoubleLine(owner.id, BT.Format(owner.count), 1, 1, 1, 1, 1, 1)
         end
     end
+    if BT.ITEMS[key] and BT.ITEMS[key].id then
+        GameTooltip:AddLine(L["Umschalt+Klick: im Auktionshaus suchen bzw. in den Chat einfügen"], 0.4, 0.8, 1, true)
+    end
     GameTooltip:Show()
+end
+
+-- Umschalt+Klick auf ein Material wie im Inventar: offene Chatzeile -> Link einfügen, offenes Auktionshaus ->
+-- Name ins Suchfeld und suchen, sonst wie das Spiel (HandleModifiedItemClick). Alles abgesichert.
+function BT.ItemShiftClick(key)
+    local item = BT.ITEMS[key]
+    local id = item and item.id
+    if not id then return false end
+    local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local ok, name, link = pcall(getInfo, id)
+    if not ok then name, link = nil, nil end
+    name = name or BT.ItemName(key)
+    link = link or ("item:" .. id)
+    local chat = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+    if chat and ChatEdit_InsertLink then
+        ChatEdit_InsertLink(link)
+        return true
+    end
+    local ah = AuctionHouseFrame
+    if ah and ah.IsShown and ah:IsShown() and ah.SearchBar then
+        local bar = ah.SearchBar
+        if bar.SearchBox and bar.SearchBox.SetText then
+            bar.SearchBox:SetText(name)
+            if bar.StartSearch then pcall(bar.StartSearch, bar) end
+            return true
+        end
+    end
+    if BrowseName and BrowseName.IsVisible and BrowseName:IsVisible() then -- altes Auktionshaus
+        BrowseName:SetText(name)
+        if AuctionFrameBrowse_Search then pcall(AuctionFrameBrowse_Search) end
+        return true
+    end
+    if HandleModifiedItemClick then pcall(HandleModifiedItemClick, link) end
+    return true
 end
 
 local function StepTooltip(row)
@@ -416,7 +461,8 @@ local function CreateRow()
     row.guideButton = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
     row.guideButton:SetSize(128, 18)
     row.guideButton:SetPoint("RIGHT", -158, 0)
-    FitButtonText(row.guideButton, "GameFontHighlightSmall")
+    StyleDropdown(row.guideButton, true)
+    FitButtonText(row.guideButton)
     row.guideButton:SetScript("OnClick", function(self) row.entry.onGuide(self) end)
     AddDropArrow(row.guideButton)
     row.guideButton:SetScript("OnEnter", function(self)
@@ -445,6 +491,9 @@ local function CreateRow()
         if self.entry.kind == "trainer" then
             BT.CycleWaypoint("trainer:" .. self.entry.note, self.entry.nearest, self.entry.note, L["Lehrer %d von %d"])
             BT.RefreshUI()
+            return
+        end
+        if self.entry.kind == "item" and IsShiftKeyDown and IsShiftKeyDown() and BT.ItemShiftClick(self.entry.key) then
             return
         end
         if self.entry.kind == "step" and BT.CraftOrFindRecipe then
@@ -727,7 +776,7 @@ local function GatherZoneEntry(prof, zone, skill)
             -- je Tier/Vorkommen: Name (Stufe) in der Skill-Farbe, rechts Chance auf einen Skillpunkt und Anzahl
             GameTooltip:AddLine(L["Rechts: Chance auf einen Skillpunkt, Anzahl auf der Karte"], 0.6, 0.6, 0.6, true)
             GameTooltip:AddLine(" ")
-            local rows = {}
+            local lines = {}
             for _, kind in ipairs(zone.kinds) do
                 local chance = BT.GatherSkillChance(skill, kind.req)
                 local name
@@ -736,11 +785,11 @@ local function GatherZoneEntry(prof, zone, skill)
                     local info = BT.MOB_INFO and BT.MOB_INFO[kind.npc]
                     name = BT.MobName(kind.npc, info and info.de or ("#" .. kind.npc)) .. ", " .. L["Stufe %s"]:format(kind.lo .. (kind.hi ~= kind.lo and ("-" .. kind.hi) or ""))
                 end
-                rows[#rows + 1] = { name = name or "?", req = kind.req, count = kind.count, chance = chance, color = BT.GatherKindColor(key, kind, skill) }
+                lines[#lines + 1] = { name = name or "?", req = kind.req, count = kind.count, chance = chance, color = BT.GatherKindColor(key, kind, skill) }
             end
-            table.sort(rows, function(a, b) if a.chance ~= b.chance then return a.chance > b.chance end return a.req < b.req end)
+            table.sort(lines, function(a, b) if a.chance ~= b.chance then return a.chance > b.chance end return a.req < b.req end)
             local unit = key == "skinning" and L["%d Tiere"] or L["%d Vorkommen"]
-            for i, r in ipairs(rows) do
+            for i, r in ipairs(lines) do
                 if i > 12 then break end
                 local right
                 if r.color == "red" then right = L["erst ab Skill %d"]:format(r.req)
@@ -831,11 +880,11 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
     if prof.gather then
         list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Ab Skill %d nur noch durchs Sammeln, ohne Materialbedarf"]:format(prof.steps[#prof.steps].t) .. "|r" }
         -- die besten Sammelgebiete für den aktuellen Skill (Gather.lua)
-        local skill = math.max(1, BT.Skill(prof.key) or 1)
-        local zones = BT.GatherZones and BT.GatherZones(prof.key, skill, 4) or {}
+        local gatherSkill = math.max(1, BT.Skill(prof.key) or 1)
+        local zones = BT.GatherZones and BT.GatherZones(prof.key, gatherSkill, 4) or {}
         if #zones > 0 then
-            list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Sammelgebiete für Skill %d (nach Dichte und Nähe; Klick zeigt Wegpunkt und Fundpunkte auf der Karte):"]:format(skill) .. "|r" }
-            for _, zone in ipairs(zones) do list[#list + 1] = GatherZoneEntry(prof, zone, skill) end
+            list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Sammelgebiete für Skill %d (nach Dichte und Nähe; Klick zeigt Wegpunkt und Fundpunkte auf der Karte):"]:format(gatherSkill) .. "|r" }
+            for _, zone in ipairs(zones) do list[#list + 1] = GatherZoneEntry(prof, zone, gatherSkill) end
         end
     end
     local ranks = BT.TRAINERS[prof.key]
@@ -940,7 +989,6 @@ local function BuildRoute(list)
     table.sort(current, ByKind)
     table.sort(learnable, ByKind)
     if #current > 0 then
-        local focus = BT.FocusChar()
         list[#list + 1] = SectionHead(focus and focus ~= BT.me and L["Charakter: %s"]:format(focus) or "Dieser Charakter", current)
         AddGroup(list, current, onlyMissing)
         list.firstSectionEnd = #list -- bis hierher muss das Fenster mindestens hoch sein
@@ -1097,12 +1145,25 @@ local function CostSummary(active)
     return text
 end
 
+-- Häkchen im Tab Einstellungen nach den gespeicherten Werten setzen
+function BT.RefreshSettings()
+    if not window then return end
+    local opt = BT.db.opt
+    for i, box in ipairs(window.stockScope) do box:SetChecked(window.stockScopeKeys[i] == (opt.stockScope or false)) end
+    window.noGather:SetChecked(opt.noGather and true or false)
+    window.nodeGlow:SetChecked(BT.NodeGlowOn and BT.NodeGlowOn() or false)
+    window.nodeSound:SetChecked(BT.NodeSoundOn and BT.NodeSoundOn() or false)
+end
+
 function BT.RefreshUI()
     if not window or not window:IsShown() then return end
     local list = {}
     if tab == MATERIALS then BuildMaterials(list)
     elseif tab == ROUTE then BuildRoute(list)
-    else BuildChars(list) end
+    elseif tab == CHARS then BuildChars(list) end
+    window.scroll:SetShown(tab ~= SETTINGS)
+    window.settings:SetShown(tab == SETTINGS)
+    if tab == SETTINGS then BT.RefreshSettings() end
 
     local y = 0
     for index, entry in ipairs(list) do
@@ -1121,9 +1182,10 @@ function BT.RefreshUI()
     window.content:SetHeight(math.max(1, y))
     -- ohne Bedienelemente unter den Tabs (Charaktere) beginnt die Liste direkt darunter
     window.scroll:SetPoint("TOPLEFT", 12, tab == CHARS and -58 or -CONTENT_TOP)
+    window.scroll:SetPoint("BOTTOMRIGHT", -34, (tab == MATERIALS or tab == ROUTE) and CONTENT_BOTTOM or 12)
 
     -- Mindesthöhe: auf dem Tab Route passt der Abschnitt "Dieser Charakter" ganz hinein (höchstens 90 % des Bildschirms)
-    local minHeight = MIN_HEIGHT
+    local minHeight = tab == SETTINGS and SETTINGS_HEIGHT or MIN_HEIGHT
     if tab == ROUTE and list.firstSectionEnd then
         local section = 0
         -- eingeklappte Größe: Aufklappen ändert die Fensterhöhe nicht
@@ -1145,33 +1207,28 @@ function BT.RefreshUI()
     window.summary:SetText(L["Grundmaterialien:"] .. " " .. BT.Format(have) .. " / " .. BT.Format(need) .. "  (" .. percent .. " %)")
     window.search:SetShown(tab == MATERIALS)
     window.searchLabel:SetShown(tab == MATERIALS)
-    window.filter:SetShown(tab == MATERIALS)
     window.filter:SetText(FilterLabel())
     window.guideAll:SetShown(tab == ROUTE)
     window.guideAllLabel:SetShown(tab == ROUTE)
     window.guideAll:SetText(next(BT.db.opt.guide) and L["gemischt"] or BT.GlobalGuideTitle())
-    window.guideAllCost:SetShown(tab == ROUTE)
-    if tab == ROUTE and BT.GuideCosts then
-        window.guideAllCost:SetText(L["Kaufkosten"] .. ": " .. CostSummary(BT.GuideCosts().active)) -- gleicher Text wie Materialien
+    -- Zustand der eigenen Wege: wird gerechnet / veraltet (Knopf aktiv) / aktuell
+    window.replan:SetShown(tab == ROUTE)
+    if tab == ROUTE and BT.PlansBusy then
+        local busy, outdated = BT.PlansBusy(), BT.PlansOutdated()
+        window.replan:SetEnabled(not busy and outdated)
+        window.replan:SetText(busy and L["Wird berechnet …"] or (outdated and L["Wege neu berechnen"] or L["Wege sind aktuell"]))
     end
     window.scan:SetShown(tab == MATERIALS)
     window.scan:SetEnabled(BT.atAH or BT.scanText ~= nil)
     window.scan:SetText(BT.scanText or L["Preise scannen"])
-    window.cost:SetShown(tab == MATERIALS)
-    -- gleicher Betrag wie in der Route (gleiche Rechnung, gleiche Momentaufnahme)
-    if tab == MATERIALS and BT.GuideCosts then
+    -- Kaufkosten unten, gleicher Betrag in Route und Materialien (gleiche Rechnung, gleiche Momentaufnahme)
+    local showCost = tab == MATERIALS or tab == ROUTE
+    window.cost:SetShown(showCost)
+    window.costLine:SetShown(showCost)
+    if showCost and BT.GuideCosts then
         window.cost:SetText(L["Kaufkosten"] .. ": " .. CostSummary(BT.GuideCosts().active))
     end
-    window.missing:SetShown(tab ~= CHARS)
-    window.missing:ClearAllPoints()
-    window.missing:SetPoint("TOPLEFT", tab == MATERIALS and 200 or 12, -80) -- ohne Suchfeld rückt es nach links
     window.missing:SetChecked(BT.db.opt.onlyMissing)
-    window.noGather:SetShown(tab == MATERIALS)
-    window.noGather:SetChecked(BT.db.opt.noGather)
-    window.nodeGlow:SetShown(tab == MATERIALS)
-    window.nodeGlow:SetChecked(BT.NodeGlowOn and BT.NodeGlowOn() or false)
-    window.nodeSound:SetShown(tab == MATERIALS)
-    window.nodeSound:SetChecked(BT.NodeSoundOn and BT.NodeSoundOn() or false)
     for index, button in ipairs(window.tabs) do
         if index == tab then button:LockHighlight() else button:UnlockHighlight() end
     end
@@ -1199,11 +1256,12 @@ local function CreateWindow()
     if title then title:SetText("BerufeTracker") end
 
     f.tabs = {}
-    local labels = { [MATERIALS] = L["Materialien"], [ROUTE] = L["Route"], [CHARS] = L["Charaktere"] }
-    for position, index in ipairs({ ROUTE, MATERIALS, CHARS }) do -- Reihenfolge der Tabs von links
+    local labels = { [MATERIALS] = L["Materialien"], [ROUTE] = L["Route"], [CHARS] = L["Charaktere"],
+        [SETTINGS] = L["Einstellungen"] }
+    for position, index in ipairs({ ROUTE, MATERIALS, CHARS, SETTINGS }) do -- Reihenfolge der Tabs von links
         local button = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        button:SetSize(110, 22)
-        button:SetPoint("TOPLEFT", 12 + (position - 1) * 114, -28)
+        button:SetSize(100, 22)
+        button:SetPoint("TOPLEFT", 12 + (position - 1) * 104, -28)
         button:SetText(labels[index])
         button:SetScript("OnClick", function()
             tab = index
@@ -1215,13 +1273,13 @@ local function CreateWindow()
     end
 
     f.summary = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.summary:SetPoint("LEFT", f.tabs[CHARS], "RIGHT", 10, 0) -- zwischen den Tabs und dem rechten Rand
+    f.summary:SetPoint("LEFT", f.tabs[SETTINGS], "RIGHT", 10, 0) -- zwischen den Tabs und dem rechten Rand
     f.summary:SetPoint("RIGHT", f, "RIGHT", -16, 0)
     f.summary:SetJustifyH("RIGHT")
     f.summary:SetWordWrap(false)
 
     f.searchLabel = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.searchLabel:SetPoint("TOPLEFT", 16, -85)
+    f.searchLabel:SetPoint("TOPLEFT", 18, -61)
     f.searchLabel:SetText(L["Suche:"])
     f.search = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
     f.search:SetSize(120, 20)
@@ -1230,12 +1288,6 @@ local function CreateWindow()
     f.search:SetScript("OnTextChanged", function() BT.RefreshUI() end)
     f.search:SetScript("OnEscapePressed", f.search.ClearFocus)
 
-    f.filter = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    f.filter:SetSize(240, 22)
-    f.filter:SetPoint("TOPLEFT", 16, -55)
-    f.filter:SetScript("OnClick", OpenFilterMenu)
-    AddDropArrow(f.filter)
-    FitButtonText(f.filter)
 
     f.guideAllLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.guideAllLabel:SetPoint("TOPLEFT", 18, -61)
@@ -1245,23 +1297,45 @@ local function CreateWindow()
     f.guideAll:SetPoint("LEFT", f.guideAllLabel, "RIGHT", 8, 0)
     f.guideAll:SetScript("OnClick", OpenAllGuidesMenu)
     AddDropArrow(f.guideAll)
+    StyleDropdown(f.guideAll)
     FitButtonText(f.guideAll)
-    f.guideAllCost = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.guideAllCost:SetPoint("LEFT", f.guideAll, "RIGHT", 8, 0)
-    f.guideAllCost:SetPoint("RIGHT", f, "RIGHT", -16, 0) -- rechtsbündig wie "Grundmaterialien"
-    f.guideAllCost:SetJustifyH("RIGHT")
-    f.guideAllCost:SetWordWrap(false)
+
+    -- eigene Wege mit den aktuellen Daten neu rechnen (passiert sonst beim Öffnen und kurz nach dem Looten)
+    f.replan = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.replan:SetSize(170, 22)
+    f.replan:SetPoint("TOPRIGHT", -16, -56)
+    f.replan:SetScript("OnClick", function() BT.RefreshPlans() end)
+    f.replan:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["Wege neu berechnen"], 1, 1, 1)
+        GameTooltip:AddLine(L["Rechnet die eigenen Wege (günstigster und schnellster berechneter Weg, günstigster Guide-Weg) mit dem aktuellen Bestand, den Preisen und Skills neu. Das geschieht auch beim Öffnen des Fensters und automatisch ein paar Sekunden nach dem Looten, im Hintergrund ohne Ruckeln."], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    f.replan:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local replanText = f.replan:GetFontString()
+    if replanText then
+        replanText:ClearAllPoints()
+        replanText:SetPoint("LEFT", 6, 0)
+        replanText:SetPoint("RIGHT", -6, 0)
+        replanText:SetWordWrap(false)
+    end
 
     f.scan = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     f.scan:SetSize(116, 22)
-    f.scan:SetPoint("TOPLEFT", 264, -55)
+    f.scan:SetPoint("TOPRIGHT", -16, -56)
     f.scan:SetScript("OnClick", function() BT.StartScan() end)
 
+    -- Kaufkosten fest unten (Route und Materialien, gleicher Betrag)
     f.cost = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.cost:SetPoint("LEFT", f.scan, "RIGHT", 10, 0) -- zwischen "Preise scannen" und dem rechten Rand
-    f.cost:SetPoint("RIGHT", f, "RIGHT", -14, 0)
-    f.cost:SetJustifyH("RIGHT")
+    f.cost:SetPoint("BOTTOMLEFT", 18, 13)
+    f.cost:SetPoint("RIGHT", f, "RIGHT", -30, 0) -- Platz für den Größen-Griff
+    f.cost:SetJustifyH("LEFT")
     f.cost:SetWordWrap(false)
+    f.costLine = f:CreateTexture(nil, "ARTWORK")
+    f.costLine:SetColorTexture(1, 1, 1, 0.12)
+    f.costLine:SetHeight(1)
+    f.costLine:SetPoint("BOTTOMLEFT", 12, 30)
+    f.costLine:SetPoint("BOTTOMRIGHT", -12, 30)
 
     f.filterMenu = CreateFrame("Frame", nil, f)
     f.filterMenu:SetSize(380, 40)
@@ -1275,32 +1349,84 @@ local function CreateWindow()
     f.filterMenu.buttons = {}
     f.filterMenu:Hide()
 
-    f.missing = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    f.missing:SetSize(22, 22)
-    f.missing:SetPoint("TOPLEFT", 12, -80)
+    -- Tab Einstellungen: Bestand, Materialliste, Sammeln
+    local panel = CreateFrame("Frame", nil, f)
+    f.settings = panel
+    panel:SetPoint("TOPLEFT", 16, -60)
+    panel:SetPoint("BOTTOMRIGHT", -16, 12)
+    panel:Hide()
+    local function Heading(text, y)
+        local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs:SetPoint("TOPLEFT", 0, y)
+        fs:SetText(text)
+        return fs
+    end
+    local function Hint(text, y)
+        local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        fs:SetPoint("TOPLEFT", 26, y)
+        fs:SetPoint("RIGHT", panel, "RIGHT", 0, 0)
+        fs:SetJustifyH("LEFT")
+        fs:SetText(text)
+        return fs
+    end
+    local function Check(y, label, x)
+        local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+        box:SetSize(22, 22)
+        box:SetPoint("TOPLEFT", x or 0, y)
+        box.label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        box.label:SetPoint("LEFT", box, "RIGHT", 2, 0)
+        box.label:SetText(label)
+        return box
+    end
+
+    -- Anzeige: für wen gerechnet wird (Filter) und ob Erledigtes ausgeblendet wird
+    Heading(L["Anzeige"], 0)
+    Hint(L["Gilt für Materialien und Route."], -18)
+    local filterLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    filterLabel:SetPoint("TOPLEFT", 4, -40)
+    filterLabel:SetText(L["Charaktere und Berufe:"])
+    f.filter = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    f.filter:SetSize(300, 22)
+    f.filter:SetPoint("LEFT", filterLabel, "RIGHT", 10, 0)
+    f.filter:SetScript("OnClick", OpenFilterMenu)
+    AddDropArrow(f.filter)
+    StyleDropdown(f.filter)
+    FitButtonText(f.filter)
+    f.missing = Check(-62, L["Nur Offenes"])
     f.missing:SetScript("OnClick", function(self)
         BT.db.opt.onlyMissing = self:GetChecked() or nil
         BT.RefreshUI()
     end)
-    local label = f.missing:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", f.missing, "RIGHT", 2, 0)
-    label:SetText(L["Nur Offenes"])
 
-    f.noGather = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    f.noGather:SetSize(22, 22)
-    f.noGather:SetPoint("TOPLEFT", 300, -80)
+    Heading(L["Vorhandenes Material"], -96)
+    Hint(L["Was als vorhanden zählt: in der Materialliste, in der Route und in den berechneten Wegen (dort gratis, bis es aufgebraucht ist)."], -114)
+    local scopes = {
+        { key = nil, text = L["Alle Charaktere der Fraktion (Taschen, Bank, Post)"] },
+        { key = "char", text = L["Nur aktueller Charakter (Taschen, Bank, Post)"] },
+        { key = "bags", text = L["Nur Taschen des aktuellen Charakters"] },
+    }
+    f.stockScope, f.stockScopeKeys = {}, {}
+    for i, scope in ipairs(scopes) do
+        local box = Check(-130 - (i - 1) * 24, scope.text)
+        f.stockScopeKeys[i] = scope.key or false
+        box:SetScript("OnClick", function()
+            BT.db.opt.stockScope = scope.key
+            BT.Update()
+        end)
+        f.stockScope[i] = box
+    end
+    Hint(L["Aktueller Charakter = der im Filter gewählte, sonst der eingeloggte."], -204)
+
+    Heading(L["Materialliste"], -230)
+    f.noGather = Check(-248, L["Sammelberufe ausschließen"])
     f.noGather:SetScript("OnClick", function(self)
         BT.db.opt.noGather = self:GetChecked() or nil
         BT.Update()
     end)
-    local noGatherLabel = f.noGather:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    noGatherLabel:SetPoint("LEFT", f.noGather, "RIGHT", 2, 0)
-    noGatherLabel:SetText(L["Sammelberufe ausschließen"])
 
     -- Erze und Kräuter in der Welt hervorheben (NodeGlow.lua); automatisch an mit Kräuterkunde/Bergbau
-    f.nodeGlow = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    f.nodeGlow:SetSize(22, 22)
-    f.nodeGlow:SetPoint("TOPLEFT", 470, -80)
+    Heading(L["Sammeln"], -282)
+    f.nodeGlow = Check(-300, L["Sammelbares hervorheben"])
     f.nodeGlow:SetScript("OnClick", function(self)
         if BT.SetNodeGlow then BT.SetNodeGlow(self:GetChecked()) end
         BT.RefreshUI()
@@ -1315,14 +1441,9 @@ local function CreateWindow()
         GameTooltip:Show()
     end)
     f.nodeGlow:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    f.nodeGlowLabel = f.nodeGlow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.nodeGlowLabel:SetPoint("LEFT", f.nodeGlow, "RIGHT", 2, 0)
-    f.nodeGlowLabel:SetText(L["Sammelbares hervorheben"])
 
     -- Ton, sobald etwas Sammelbares in der Nähe ist; unabhängig vom Leuchten
-    f.nodeSound = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    f.nodeSound:SetSize(22, 22)
-    f.nodeSound:SetPoint("LEFT", f.nodeGlowLabel, "RIGHT", 6, 0)
+    f.nodeSound = Check(-324, L["Ton"])
     f.nodeSound:SetScript("OnClick", function(self)
         if BT.SetNodeSound then BT.SetNodeSound(self:GetChecked()) end
         BT.RefreshUI()
@@ -1334,9 +1455,6 @@ local function CreateWindow()
         GameTooltip:Show()
     end)
     f.nodeSound:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local nodeSoundLabel = f.nodeSound:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    nodeSoundLabel:SetPoint("LEFT", f.nodeSound, "RIGHT", 2, 0)
-    nodeSoundLabel:SetText(L["Ton"])
 
     f.scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
     f.scroll:SetPoint("TOPLEFT", 12, -106)
@@ -1685,9 +1803,9 @@ local function ItemsOfNode(name)
         itemsByNode = {}
         for key, source in pairs(BT.SOURCES or {}) do
             for index, node in ipairs(source.o or {}) do
-                local name = BT.NodeName(node) -- so heißt das Vorkommen im Tooltip der Spielsprache
-                local list = itemsByNode[name] or {}
-                itemsByNode[name] = list
+                local nodeName = BT.NodeName(node) -- so heißt das Vorkommen im Tooltip der Spielsprache
+                local list = itemsByNode[nodeName] or {}
+                itemsByNode[nodeName] = list
                 list[#list + 1] = { key = key, rank = index }
             end
         end

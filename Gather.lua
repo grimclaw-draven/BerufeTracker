@@ -151,7 +151,7 @@ function BT.LearnNodeHere()
     return true
 end
 
-local function KindChance(prof, kind, skill)
+local function KindChance(_prof, kind, skill)
     if kind.fish then return FishChance(skill, kind.req) end
     return Chance(skill, kind.req)
 end
@@ -275,7 +275,7 @@ function BT.GatherZones(prof, skill, limit)
         entry.density = value / entry.area
         do
             -- Nähe: sanft fallend (Nachbargebiet ~4,5 km = 0,4); anderer Kontinent wie 30 km Weg (≈ 0,09)
-            local near = (entry.m == here and 1) or 1 / (1 + (entry.distance or OTHER_CONTINENT) / NEAR_SCALE)
+            local near = (entry.m == here and 1) or (1 / (1 + (entry.distance or OTHER_CONTINENT) / NEAR_SCALE))
             entry.near = near
             if prof == "fishing" then
                 -- Angeln: Skillpunkte hängen nicht vom Gebiet ab. Gesucht ist das anspruchsvollste Gebiet, in dem man
@@ -338,7 +338,7 @@ end
 -- Angeln nach Fangchance. Farbcodes wie im Berufsfenster.
 local COLOR_CODE = { red = "|cffff2020", orange = "|cffff8040", yellow = "|cffffff00", green = "|cff40bf40", gray = "|cff808080" }
 BT.SKILL_COLOR = COLOR_CODE
-local function KindColor(prof, kind, skill)
+local function KindColor(_prof, kind, skill)
     if kind.fish then
         local c = FishChance(skill, kind.req)
         return (c <= 0 and "red") or (c < 0.5 and "orange") or (c < 0.95 and "yellow") or "green"
@@ -457,7 +457,6 @@ end
 BT.EnsureZoneLabel = EnsureZoneLabel
 
 -- Farbauswahl für Fundpunkte und Rundweg (Häkchen auf der Weltkarte): "Alle" oder einzelne Skill-Farben
-local COLOR_KEYS = { "gray", "green", "yellow", "orange", "red" }
 local function ColorFilter()
     local opt = BT.db and BT.db.opt.gatherColors
     if not opt or opt.all ~= false then return nil end -- alle
@@ -693,7 +692,7 @@ BT.GatherOverlayFor = BuildFor
 
 -- Gemeinsamer Rundweg (Kräuterkunde + Bergbau zusammen, wenn beide aktiv und opt.gatherCombine nicht aus):
 -- ein Weg durch die Rundweg-Punkte aller aktiven Berufe mit Weg
-comboCache = {}
+local comboCache = {}
 local function CombineOn()
     local opt = BT.db and BT.db.opt
     if not opt or opt.gatherCombine == false then return false end
@@ -721,14 +720,13 @@ local function CombinedTour(m, builds)
     return tours
 end
 BT.GatherCombinedTour = CombinedTour
-local comboCache -- unten belegt (gemeinsamer Rundweg)
 local function Rebuild()
     for k in pairs(cache) do cache[k] = nil end
     cacheVersion = cacheVersion + 1
 end
 BT.GatherRebuild = function()
     Rebuild()
-    for k in pairs(comboCache or {}) do comboCache[k] = nil end
+    for k in pairs(comboCache) do comboCache[k] = nil end
     if BT.RefreshGatherOverlay then BT.RefreshGatherOverlay() end
 end
 
@@ -1243,13 +1241,11 @@ local function DrawMinimap()
             local radius = Minimap:GetWidth() / 2
             local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
             local facing = rotate and GetPlayerFacing and Plain(GetPlayerFacing()) or nil
+            local sin, cos = facing and math.sin(facing), facing and math.cos(facing) -- einmal je Bild, nicht je Punkt
             for _, p in ipairs(built.points) do
                 local dx = (p[1] - px) * rect.w
                 local dy = (p[2] - py) * rect.h
-                if facing then
-                    local s, c = math.sin(facing), math.cos(facing)
-                    dx, dy = dx * c - dy * s, dx * s + dy * c
-                end
+                if facing then dx, dy = dx * cos - dy * sin, dx * sin + dy * cos end
                 local ox, oy = dx / (diameter / 2) * radius, -dy / (diameter / 2) * radius
                 if ox * ox + oy * oy < (radius - 4) ^ 2 then
                     used = used + 1
