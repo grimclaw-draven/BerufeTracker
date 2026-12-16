@@ -4,7 +4,7 @@ local L = BT.L
 
 local WIDTH, ROW_HEIGHT, MATERIALS, ROUTE, CHARS, SETTINGS = 700, 22, 1, 2, 3, 4
 local MIN_WIDTH, MIN_HEIGHT, CONTENT_TOP, CONTENT_BOTTOM = 700, 360, 84, 32
-local SETTINGS_HEIGHT = 440 -- Tab Einstellungen passt ganz hinein
+local SETTINGS_HEIGHT = 480 -- Tab Einstellungen passt ganz hinein
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local tab, window = ROUTE, nil
 local rows = {}
@@ -1153,6 +1153,7 @@ function BT.RefreshSettings()
     window.noGather:SetChecked(opt.noGather and true or false)
     window.nodeGlow:SetChecked(BT.NodeGlowOn and BT.NodeGlowOn() or false)
     window.nodeSound:SetChecked(BT.NodeSoundOn and BT.NodeSoundOn() or false)
+    window.stockHelper:SetChecked(BT.db.opt.stockHelper == true)
 end
 
 function BT.RefreshUI()
@@ -1455,6 +1456,21 @@ local function CreateWindow()
         GameTooltip:Show()
     end)
     f.nodeSound:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- Bank und Briefkasten (BankMail.lua): Benötigtes aus der Bank holen, an eigene Charaktere schicken
+    Heading(L["Bank und Post"], -358)
+    f.stockHelper = Check(-376, L["Hilfe an Bank und Briefkasten"])
+    f.stockHelper:SetScript("OnClick", function(self)
+        BT.db.opt.stockHelper = self:GetChecked() and true or nil
+        if BT.RefreshStockPanels then BT.RefreshStockPanels() end
+    end)
+    f.stockHelper:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["Hilfe an Bank und Briefkasten"], 1, 1, 1)
+        GameTooltip:AddLine(L["An der Bank: was dieser Charakter für seine Berufe braucht und was deine anderen Charaktere brauchen; ein Knopf legt es in die Taschen. Am Briefkasten: was deine anderen Charaktere brauchen und du in den Taschen übrig hast; ein Klick schickt es ab."], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    f.stockHelper:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     f.scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
     f.scroll:SetPoint("TOPLEFT", 12, -106)

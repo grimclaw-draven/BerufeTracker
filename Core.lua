@@ -365,6 +365,9 @@ local function BankList()
     return list
 end
 
+-- für Bank und Briefkasten (BankMail.lua)
+BT.ItemKeyFromLink, BT.BagContainers, BT.BankContainers = function(id, link) return KeyFromLink(id, link) end, BagList, BankList
+
 local function ScanBags()
     local rec = Record()
     rec.bags = ScanContainers(BagList())
@@ -1028,28 +1031,9 @@ local function InputSignature(totals)
     return table.concat(parts, ";")
 end
 
-function BT.Solve()
-    local totals, byChar = {}, {}
-    local only = BT.StockChar()
-    local sections = DB.opt.stockScope == "bags" and BAG_SECTIONS or SECTIONS
-    for _, id in ipairs(BT.CharIds()) do
-        if (not only or id == only) and not BT.IsIgnored(id) and BT.SameFaction(id) then
-            for _, section in ipairs(sections) do
-                local src = BT.Source(id, section)
-                for key, count in pairs(src or {}) do
-                    totals[key] = (totals[key] or 0) + count
-                    byChar[key] = byChar[key] or {}
-                    byChar[key][id] = (byChar[key][id] or 0) + count
-                end
-            end
-        end
-    end
-
-    -- Bestand schon jetzt bereitstellen: die eigenen Guides rechnen damit
-    BT.totals, BT.byChar = totals, byChar
-    BT.solveStamp = (BT.solveStamp or 0) + 1
-    BT.inputSig = InputSignature(totals)
-
+-- Bedarf aller Materialien: skillsFor(Beruf) = Liste der Skills, mit denen der Beruf zählt; totals = Bestand.
+-- Ergebnis je Material: need (gebraucht), have, missing, crafts (Zwischenprodukt selbst herstellen), byProf, buy.
+local function Demand(skillsFor, totals)
     local demand, supply, share = {}, {}, {}
     local function AddShare(key, profKey, amount)
         share[key] = share[key] or {}
@@ -1057,11 +1041,9 @@ function BT.Solve()
     end
 
     for _, prof in ipairs(BT.PROFS) do
-        local crafts = 0
         if not DB.opt.off[prof.key] then
-            local skill, skills = (BT.Skill(prof.key)), FilteredSkills(prof.key)
+            local skills = skillsFor(prof.key)
             for _, step in ipairs(BT.GuideSteps(prof)) do
-                if not step.lump then crafts = crafts + RemainingCrafts(step, skill) end
                 for _, filtered in ipairs(skills) do
                     if step.lump then
                         local part = LumpShare(step, filtered)
@@ -1085,9 +1067,7 @@ function BT.Solve()
                 end
             end
         end
-        prof.remaining = crafts
     end
-
     local result, needTotal, haveTotal = {}, 0, 0
     for _, key in ipairs(ORDER) do
         local wanted = demand[key] or 0
@@ -1126,6 +1106,60 @@ function BT.Solve()
             haveTotal = haveTotal + math.min(have, need)
         end
     end
+    return result, needTotal, haveTotal
+end
+
+-- Bedarf eines einzelnen Charakters mit seinen eigenen Berufen und Skills, gedeckt nur durch seinen eigenen
+-- Bestand (Taschen, Bank, Post), unabhängig von Filter und Bestandsauswahl. Für Bank und Briefkasten.
+function BT.CharNeed(id)
+    local rec = DB.chars[id]
+    local stock = {}
+    for _, section in ipairs(SECTIONS) do
+        for key, count in pairs(BT.Source(id, section) or {}) do stock[key] = (stock[key] or 0) + count end
+    end
+    if not (rec and rec.skills and next(rec.skills)) then return {}, stock end
+    local result = Demand(function(profKey)
+        if DB.opt.noGather and BT.PROF_BY_KEY[profKey].gather then return {} end
+        local skill = rec.skills[profKey]
+        return skill and { skill } or {}
+    end, stock)
+    return result, stock
+end
+
+function BT.Solve()
+    local totals, byChar = {}, {}
+    local only = BT.StockChar()
+    local sections = DB.opt.stockScope == "bags" and BAG_SECTIONS or SECTIONS
+    for _, id in ipairs(BT.CharIds()) do
+        if (not only or id == only) and not BT.IsIgnored(id) and BT.SameFaction(id) then
+            for _, section in ipairs(sections) do
+                local src = BT.Source(id, section)
+                for key, count in pairs(src or {}) do
+                    totals[key] = (totals[key] or 0) + count
+                    byChar[key] = byChar[key] or {}
+                    byChar[key][id] = (byChar[key][id] or 0) + count
+                end
+            end
+        end
+    end
+
+    -- Bestand schon jetzt bereitstellen: die eigenen Guides rechnen damit
+    BT.totals, BT.byChar = totals, byChar
+    BT.solveStamp = (BT.solveStamp or 0) + 1
+    BT.inputSig = InputSignature(totals)
+
+    -- noch offene Herstellungen je Beruf (Route, beim Skill aus BT.Skill)
+    for _, prof in ipairs(BT.PROFS) do
+        local crafts = 0
+        if not DB.opt.off[prof.key] then
+            local skill = (BT.Skill(prof.key))
+            for _, step in ipairs(BT.GuideSteps(prof)) do
+                if not step.lump then crafts = crafts + RemainingCrafts(step, skill) end
+            end
+        end
+        prof.remaining = crafts
+    end
+    local result, needTotal, haveTotal = Demand(FilteredSkills, totals)
     BT.totals, BT.byChar, BT.result = totals, byChar, result
     BT.needTotal, BT.haveTotal = needTotal, haveTotal
     local cost, unpriced = 0, 0
@@ -1172,6 +1206,7 @@ function BT.Update()
     BT.Solve()
     if BT.RefreshUI then BT.RefreshUI() end
     if BT.RefreshProfessionMarks then BT.RefreshProfessionMarks() end
+    if BT.RefreshStockPanels then BT.RefreshStockPanels() end
     -- geänderter Bestand (z. B. beim Looten), Skill oder Rezept: berechnete Wege kurz danach im Hintergrund erneuern
     if BT.SchedulePlanRefresh then BT.SchedulePlanRefresh() end
 end
