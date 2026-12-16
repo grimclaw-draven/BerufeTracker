@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Ayuda en el banco y el buzón (pestaña Opciones, desactivada por defecto): en el banco, una ventana muestra lo que este personaje necesita para sus profesiones y lo que tus otros personajes necesitan de tu banco; «Sacar todo lo necesario» lo pasa a tus bolsas
+- En el buzón: lo que tus otros personajes aún necesitan y a ti te sobra en las bolsas; un clic lo adjunta y lo envía («Enviar a …»), todo de una vez o un solo material; lo enviado cuenta enseguida para el destinatario
+- Al sacar o enviar, el botón pasa a ser «Detener»
+
 ## 1.6.0
 
 - Nueva pestaña «Opciones»: filtro, «Solo pendientes», qué existencias cuentan, excluir profesiones de recolección, resaltado y sonido; la cabecera de ruta y materiales es más compacta

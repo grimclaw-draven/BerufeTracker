@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Ajuda no banco e na caixa de correio (aba Configurações, desligada por padrão): no banco, uma janela lista o que este personagem precisa para as profissões e o que seus outros personagens precisam do seu banco; "Retirar tudo o que é necessário" coloca nas bolsas
+- Na caixa de correio: o que seus outros personagens ainda precisam e você tem sobrando nas bolsas; um clique anexa e envia ("Enviar para …"), tudo de uma vez ou um único material; o que foi enviado conta na hora para o destinatário
+- Ao retirar ou enviar, o botão vira "Parar"
+
 ## 1.6.0
 
 - Nova aba "Configurações": filtro, "Só pendentes", qual estoque conta, excluir profissões de coleta, destaque e som; o cabeçalho de rota e materiais ficou mais enxuto

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Aiuto in banca e alla cassetta postale (scheda Impostazioni, disattivato per impostazione predefinita): in banca, una finestra elenca ciò che serve a questo personaggio per le sue professioni e ciò che serve agli altri tuoi personaggi dalla tua banca; «Prendi tutto il necessario» lo mette nelle borse
+- Alla cassetta postale: ciò che serve ancora agli altri tuoi personaggi e che hai in più nelle borse; un clic lo allega e lo invia («Invia a …»), tutto insieme o un solo materiale; ciò che invii conta subito per il destinatario
+- Durante il prelievo o l'invio il pulsante diventa «Ferma»
+
 ## 1.6.0
 
 - Nuova scheda «Impostazioni»: filtro, «Solo mancanti», quali scorte contano, escludere le professioni di raccolta, evidenziazione e suono; l'intestazione di percorso e materiali è più snella

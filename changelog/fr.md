@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Aide à la banque et à la boîte aux lettres (onglet Options, désactivée par défaut) : à la banque, une fenêtre liste ce dont ce personnage a besoin pour ses métiers et ce dont vos autres personnages ont besoin dans votre banque ; « Prendre tout le nécessaire » le place dans vos sacs
+- À la boîte aux lettres : ce dont vos autres personnages ont encore besoin et que vous avez en trop dans vos sacs ; un clic le joint et l'envoie (« Envoyer à … »), tout d'un coup ou un seul matériau ; les matériaux envoyés comptent aussitôt chez le destinataire
+- Pendant le retrait ou l'envoi, le bouton devient « Arrêter »
+
 ## 1.6.0
 
 - Nouvel onglet « Options » : filtre, « Restant seulement », stock pris en compte, exclusion des métiers de récolte, mise en évidence et son ; l'en-tête du parcours et des composants est plus compact

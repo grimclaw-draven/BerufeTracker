@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Bank and mail help (Settings tab, off by default): at the bank, a window lists what this character needs for their professions and what your other characters need from your bank; "Take everything needed" moves it into your bags
+- At the mailbox: what your other characters still need and you have to spare in your bags; one click attaches and sends it ("Send to …"), everything at once or a single material; sent materials count for the recipient right away
+- While taking or sending, the button turns into "Stop"
+
 ## 1.6.0
 
 - New "Settings" tab: filter, "Open only", which stock counts, leaving out gathering professions, highlight and sound; the header of route and materials is slimmer

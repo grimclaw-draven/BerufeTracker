@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Hilfe an Bank und Briefkasten (Tab Einstellungen, standardmäßig aus): An der Bank zeigt ein Fenster, was dieser Charakter für seine Berufe braucht und was deine anderen Charaktere aus deiner Bank brauchen; „Alles Benötigte entnehmen“ legt es in die Taschen
+- Am Briefkasten: was deine anderen Charaktere noch brauchen und du in den Taschen übrig hast; ein Klick hängt es an und schickt es ab („An … senden“), alles auf einmal oder ein einzelnes Material; Verschicktes zählt sofort beim Empfänger
+- Beim Entnehmen und Senden wird der Knopf zu „Stopp“
+
 ## 1.6.0
 
 - Neuer Tab „Einstellungen“: Filter, „Nur Offenes“, welcher Bestand zählt, Sammelberufe ausschließen, Hervorheben und Ton; die Kopfzeile von Route und Materialien ist schlanker

@@ -2,7 +2,7 @@
 ## Title: BerufeTracker
 ## Notes: Material needs for all professions 1-300 across characters and banks (German UI)
 ## Notes-deDE: Materialbedarf aller Berufe 1-300, charakter- und bankuebergreifend
-## Version: 1.6.0
+## Version: 1.7.0
 ## IconTexture: Interface\Icons\Trade_BlackSmithing
 ## X-License: GPL-3.0
 ## OptionalDeps: BagBrother
@@ -25,3 +25,4 @@ UI.lua
 NodeGlow.lua
 Gather.lua
 Craft.lua
+BankMail.lua
