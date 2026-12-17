@@ -1,10 +1,10 @@
--- BerufeTracker: Scannt Taschen/Bank/Post aller Charaktere und rechnet den offenen Materialbedarf aus.
+-- BerufeTracker: scans bags/bank/mail of all characters and computes the open material demand.
 local _, BT = ...
 local L = BT.L
 local LD = BT.LD or {}
 local DE = BT.LOCALE == "deDE"
 
--- Items werden über die ID erkannt (gleich in jeder Sprache), der Name ist nur noch Rückfall.
+-- Items are identified by ID (same in every language); the name is only a fallback.
 BT.NAME = {}
 BT.ITEM_BY_ID = {}
 for key, item in pairs(BT.ITEMS) do
@@ -21,15 +21,15 @@ BT.PROF_BY_KEY = {}
 
 local function Normalize(text) return (text:lower():gsub("[%p%s]", "")) end
 
--- Geschützte Werte (Secret Values in WoW Forever) nie übernehmen: Sie lassen sich nicht speichern, und beim
--- Ausloggen fällt dann die ganze Tabelle weg (Taschen, Skills, Rezepte, Scan-Zeitpunkte).
+-- Never take over protected values (secret values in WoW Forever): they cannot be saved, and on
+-- logout the whole table is dropped (bags, skills, recipes, scan timestamps).
 local function Plain(value)
     if issecretvalue and issecretvalue(value) then return nil end
     return value
 end
 BT.Plain = Plain
 
--- Name eines Items in der Spielsprache: Spiel selbst, sonst QuestieDB, sonst Englisch.
+-- Name of an item in the game language: the game itself, else QuestieDB, else English.
 local function GameItemName(id)
     if not id or DE then return nil end
     local get = (C_Item and C_Item.GetItemNameByID) or (GetItemInfo and function(i) return (GetItemInfo(i)) end)
@@ -70,7 +70,7 @@ function BT.RecipeItemName(rc)
     return GameItemName(id) or (LD.r and LD.r[rc.en]) or rc.en
 end
 
--- ID eines Rezept-Items (eigene Rezepte: rc.id, Guide-Schritte: über Costs.lua)
+-- ID of a recipe item (own recipes: rc.id, guide steps: via Costs.lua)
 function BT.RecipeItemID(rc)
     if not rc then return nil end
     if rc.id then return rc.id end
@@ -83,8 +83,8 @@ local function ZoneName(m)
     return tostring(m)
 end
 
--- Fundort aus RecipeVendors.lua: nächster Händler, Quests mit Questgeber, Drops/Weltdrop.
--- Mehrere Quellen untereinander (eine Zeile je Quelle).
+-- Source from RecipeVendors.lua: nearest vendor, quests with quest giver, drops/world drop.
+-- Multiple sources one below the other (one line per source).
 function BT.RecipeSourceText(id)
     if not id then return nil end
     local parts = {}
@@ -103,7 +103,7 @@ function BT.RecipeSourceText(id)
         if index > 2 then break end
         local name = DE and quest.de or quest.n
         if not name then
-            -- Name der Quest unbekannt: nur der Questgeber
+            -- Quest name unknown: only the quest giver
             if quest.g then parts[#parts + 1] = L["Quest bei %s (%s)"]:format(BT.NpcName(quest.g), ZoneName(quest.g.m)) end
         elseif quest.g then
             parts[#parts + 1] = L["Quest: %s (bei %s, %s)"]:format(name, BT.NpcName(quest.g), ZoneName(quest.g.m))
@@ -133,8 +133,8 @@ function BT.RecipeSourceText(id)
     return table.concat(parts, "\n")
 end
 
--- Fundort eines Rezept-Items: zuerst aus den Fundort-Daten (nächster Händler, Quest, Drop), sonst der Text des Guides
--- (deutsch aus den Daten, sonst englisch, dafür gibt es eine Vorlage).
+-- Source of a recipe item: first from the source data (nearest vendor, quest, drop), else the guide text
+-- (German from the data, else English, for which there is a template).
 function BT.RecipeWhere(rc)
     local known = BT.RecipeSourceText(BT.RecipeItemID(rc))
     if known then return known end
@@ -149,11 +149,11 @@ end
 
 function BT.NpcName(npc)
     if DE then return npc.de or npc.n end
-    if npc.obj then return (LD.o and LD.o[npc.id]) or npc.n end -- Questgeber-Objekt (z. B. Steckbrief)
+    if npc.obj then return (LD.o and LD.o[npc.id]) or npc.n end -- quest giver object (e.g. wanted poster)
     return (npc.id and LD.n and LD.n[npc.id]) or npc.n
 end
 
--- Gegner aus den Bezugsquellen: in den Daten steht der deutsche Name, die ID führt zur Spielsprache.
+-- Mob from the source data: the data holds the German name, the ID leads to the game language.
 function BT.MobName(id, deName)
     if DE then return deName end
     return (LD.n and LD.n[id]) or (BT.LD_EN and BT.LD_EN.n[id]) or deName
@@ -164,8 +164,8 @@ function BT.NodeName(node)
     return (node.id and ((LD.o and LD.o[node.id]) or (BT.LD_EN and BT.LD_EN.o[node.id]))) or node.n
 end
 
--- Sortierschlüssel nach deutscher Gewohnheit: Umlaute wie Grundbuchstaben, ß wie ss, ohne Groß/Klein.
--- Weitere Akzente (Französisch, Spanisch, Portugiesisch, Italienisch) ebenso auf den Grundbuchstaben.
+-- Sort key following German convention: umlauts like base letters, ß like ss, case-insensitive.
+-- Other accents (French, Spanish, Portuguese, Italian) likewise map to the base letters.
 local FOLD = { ["ä"] = "a", ["ö"] = "o", ["ü"] = "u", ["Ä"] = "a", ["Ö"] = "o", ["Ü"] = "u", ["ß"] = "ss" }
 for base, letters in pairs({ a = "àáâãåÀÁÂÃÅ", c = "çÇ", e = "èéêëÈÉÊË", i = "ìíîïÌÍÎÏ", n = "ñÑ", o = "òóôõÒÓÔÕ", u = "ùúûÙÚÛ", y = "ýÿÝ" }) do
     for letter in letters:gmatch("\195[\128-\191]") do FOLD[letter] = base end
@@ -174,14 +174,14 @@ function BT.SortKey(text)
     return (text:gsub("\195[\128-\191]", FOLD)):lower()
 end
 
--- Alphabetisch vergleichen; bei gleichem Schlüssel entscheidet der Originaltext.
+-- Compare alphabetically; with equal keys the original text decides.
 function BT.Before(a, b)
     local ka, kb = BT.SortKey(a), BT.SortKey(b)
     if ka ~= kb then return ka < kb end
     return a < b
 end
 
--- Berufe überall alphabetisch nach dem Namen in der Spielsprache.
+-- Professions everywhere alphabetical by their name in the game language.
 table.sort(BT.PROFS, function(a, b) return BT.Before(BT.ProfTitle(a), BT.ProfTitle(b)) end)
 
 for _, prof in ipairs(BT.PROFS) do
@@ -191,12 +191,12 @@ for _, prof in ipairs(BT.PROFS) do
     local allSteps = { prof.steps }
     for _, guide in ipairs(prof.alts or {}) do allSteps[#allSteps + 1] = guide.steps end
     for _, steps in ipairs(allSteps) do for _, step in ipairs(steps) do
-        -- Namen, unter denen der Client dieses Rezept melden kann (Rezept-, Ergebnis- oder Rezept-Item-Name).
+        -- Names under which the client may report this recipe (recipe, result or recipe item name).
         step.aliases = { Normalize(step.n), Normalize(step.en) }
         local own = LD.s and LD.s[step.en]
         if own then step.aliases[#step.aliases + 1] = Normalize(own) end
         local made = BT.STEP_ITEM and BT.STEP_ITEM[step.en]
-        if made then step.aliases[#step.aliases + 1] = "#" .. made end -- hergestelltes Item, sprachneutral
+        if made then step.aliases[#step.aliases + 1] = "#" .. made end -- crafted item, language-neutral
         if step.rc then
             BT.NAME[step.rc.de] = step.rc.slug
             BT.NAME[step.rc.en] = step.rc.slug
@@ -211,7 +211,7 @@ for _, prof in ipairs(BT.PROFS) do
     end end
 end
 
--- Reihenfolge: jedes Item kommt erst, nachdem alle seine Verbraucher berechnet sind.
+-- Order: each item comes only after all its consumers have been computed.
 local ORDER = {}
 do
     local seen, post = {}, {}
@@ -230,9 +230,9 @@ local DB
 local SECTIONS = { "bags", "bank", "mail" }
 local BAG_SECTIONS = { "bags" }
 
--- Welcher Bestand zählt (Tab Einstellungen, opt.stockScope): nil = alle Charaktere der eigenen Fraktion,
--- "char" = nur der aktuelle Charakter (Taschen, Bank, Post), "bags" = nur dessen Taschen.
--- Aktueller Charakter = der im Filter gewählte, sonst der eingeloggte.
+-- Which stock counts (Settings tab, opt.stockScope): nil = all characters of the own faction,
+-- "char" = only the current character (bags, bank, mail), "bags" = only their bags.
+-- Current character = the one selected in the filter, else the logged-in one.
 function BT.StockChar()
     if not (DB and DB.opt.stockScope) then return nil end
     return BT.FocusChar() or BT.me
@@ -257,7 +257,7 @@ local function PlayerId()
     return name
 end
 
--- Fehlende Teiltabellen eines Charakters ergänzen (ältere, beim Speichern beschädigte Einträge).
+-- Fill in missing subtables of a character (older entries damaged on save).
 local function RepairRecord(rec)
     for _, field in ipairs({ "bags", "bank", "mail", "ts" }) do
         if type(rec[field]) ~= "table" then rec[field] = {} end
@@ -275,7 +275,7 @@ local function Record()
     local _, class = UnitClass("player")
     rec.class = Plain(class) or rec.class
     rec.faction = Plain(UnitFactionGroup("player")) or rec.faction
-    -- für den Tab Charaktere: Stufe, Gold, Gilde (nur lesbare Werte)
+    -- for the Characters tab: level, gold, guild (readable values only)
     if UnitLevel then
         local level = Plain(UnitLevel("player"))
         if type(level) == "number" and level > 0 then rec.level = level end
@@ -295,7 +295,7 @@ local function Record()
     return rec
 end
 
--- Item-Erkennung läuft über den Namen, die Zuordnung ID -> Item wird gemerkt.
+-- Item detection works by name; the mapping ID -> item is remembered.
 local function KeyFromLink(id, link)
     if id and BT.ITEM_BY_ID[id] then return BT.ITEM_BY_ID[id] end
     if id and DB.idmap[id] ~= nil then return DB.idmap[id] or nil end
@@ -306,15 +306,15 @@ local function KeyFromLink(id, link)
     return key
 end
 
--- Alle verfolgten Items haben eine ID; unbekannte IDs werden nicht mehr über den Namen nachgeschlagen.
--- (Die Namensabfrage löste bei nicht geladenen Items eine Endlosschleife aus Abfrage, GET_ITEM_INFO_RECEIVED
--- und Neuberechnung aus -> Dauer-Lag.)
+-- All tracked items have an ID; unknown IDs are no longer looked up by name.
+-- (The name lookup caused an endless loop of query, GET_ITEM_INFO_RECEIVED
+-- and recalculation for items not yet loaded -> permanent lag.)
 local function KeyFromID(id)
     if BT.ITEM_BY_ID[id] then return BT.ITEM_BY_ID[id] end
     local known = DB.idmap[id]
     if known ~= nil then return known or nil end
     local name = GetInfo(id)
-    if not name then return nil end -- noch nicht geladen: nicht nachfordern, kein erneuter Import
+    if not name then return nil end -- not loaded yet: do not request again, no re-import
     local key = BT.NAME[name]
     DB.idmap[id] = key or false
     return key
@@ -365,7 +365,7 @@ local function BankList()
     return list
 end
 
--- für Bank und Briefkasten (BankMail.lua)
+-- for bank and mailbox (BankMail.lua)
 BT.ItemKeyFromLink, BT.BagContainers, BT.BankContainers = function(id, link) return KeyFromLink(id, link) end, BagList, BankList
 
 local function ScanBags()
@@ -440,7 +440,7 @@ local function NoteRecipe(rec, recipeID, name)
     end
 end
 
--- Gelernte Rezepte stehen erst fest, wenn das Berufsfenster des Charakters offen war.
+-- Learned recipes are only certain once the character's profession window has been open.
 local function ScanRecipes()
     local ui = C_TradeSkillUI
     if not (ui and ui.IsTradeSkillReady and ui.GetAllRecipeIDs and ui.GetRecipeInfo and ui.IsTradeSkillReady()) then return end
@@ -448,7 +448,7 @@ local function ScanRecipes()
         if ui[foreign] and ui[foreign]() then return end
     end
     local rec = Record()
-    -- nur neu gelernte Rezepte genauer abfragen (sonst lief bei jeder Herstellung eine Abfrage je Rezept)
+    -- query only newly learned recipes in detail (otherwise every craft triggered a query per recipe)
     rec.knownIDs = rec.knownIDs or {}
     for _, recipeID in ipairs(ui.GetAllRecipeIDs() or {}) do
         recipeID = Plain(recipeID)
@@ -462,7 +462,7 @@ local function ScanRecipes()
     end
 end
 
--- Bagnon (BagBrother) kennt oft schon alle Charaktere; das füllt Lücken, bis ein Char selbst gescannt wurde.
+-- Bagnon (BagBrother) often already knows all characters; this fills gaps until a char has been scanned itself.
 local function AddCacheItems(section, items)
     for _, entry in pairs(items) do
         if type(entry) == "string" then
@@ -512,7 +512,7 @@ function BT.CharIds()
     return list
 end
 
--- Fraktion einer Gildenbank: eigene Angabe (Bagnon), sonst die eines bekannten Charakters dieser Gilde.
+-- Faction of a guild bank: own entry (Bagnon), else that of a known character of this guild.
 function BT.BankFaction(id)
     local faction = BT.CharFaction(id)
     if faction then return faction end
@@ -526,7 +526,7 @@ function BT.BankFaction(id)
     return nil
 end
 
--- Zählt der Charakter (oder die Gildenbank) zur Fraktion des eingeloggten? Unbekannt zählt mit.
+-- Does the character (or guild bank) belong to the logged-in character's faction? Unknown counts.
 local function InMyFaction(id)
     if not BT.IsGuild(id) then return BT.SameFaction(id) end
     local mine = UnitFactionGroup("player")
@@ -536,9 +536,9 @@ local function InMyFaction(id)
 end
 BT.InMyFaction = InMyFaction
 
--- Reihenfolge im Tab Charaktere: zuerst die eigene Fraktion (aktiver Charakter, dann die anderen nach Stufe
--- absteigend, dann ihre Gildenbanken in der Reihenfolge der Charaktere ihrer Gilde), danach die andere Fraktion
--- genauso. Zweiter Rückgabewert: Anzahl der Einträge der eigenen Fraktion.
+-- Order in the Characters tab: own faction first (active character, then the others by level
+-- descending, then their guild banks in the order of their guild's characters), then the other faction
+-- the same way. Second return value: number of entries of the own faction.
 function BT.CharOrder()
     local groups = { { chars = {}, banks = {} }, { chars = {}, banks = {} } }
     for _, id in ipairs(BT.CharIds()) do
@@ -572,7 +572,7 @@ function BT.CharOrder()
     return result, mineCount
 end
 
--- Stufe, Gold, Gilde, Klasse eines Charakters: eigener Login hat Vorrang, sonst Bagnon.
+-- Level, gold, guild, class of a character: own login takes precedence, else Bagnon.
 function BT.CharInfo(id)
     local own, imported = DB.chars[id] or {}, (BT.imported and BT.imported[id]) or {}
     return {
@@ -583,7 +583,7 @@ function BT.CharInfo(id)
     }
 end
 
--- Quelle eines Bereichs: eigener Scan hat Vorrang, sonst Bagnon-Cache.
+-- Source of a container area: own scan takes precedence, else Bagnon cache.
 function BT.Source(id, section)
     local own = DB.chars[id]
     if own and type(own.ts) == "table" and own.ts[section] then return own[section] or {}, "own", own.ts[section] end
@@ -592,7 +592,7 @@ function BT.Source(id, section)
     return nil
 end
 
--- Fraktion eines Charakters (eigener Login hat Vorrang, sonst Bagnon); nil = unbekannt.
+-- Faction of a character (own login takes precedence, else Bagnon); nil = unknown.
 function BT.CharFaction(id)
     local own = DB.chars[id]
     if own and own.faction then return own.faction end
@@ -600,8 +600,8 @@ function BT.CharFaction(id)
     return imported and imported.faction or nil
 end
 
--- Gehört der Charakter zur Fraktion des aktiven Charakters? Unbekannt zählt mit.
--- Materialien lassen sich nicht zur anderen Fraktion schicken, deshalb zählt nur die eigene.
+-- Does the character belong to the active character's faction? Unknown counts.
+-- Materials cannot be mailed to the other faction, so only the own one counts.
 function BT.SameFaction(id)
     local mine = UnitFactionGroup("player")
     if mine ~= "Alliance" and mine ~= "Horde" then return true end
@@ -609,7 +609,7 @@ function BT.SameFaction(id)
     return theirs == nil or theirs == mine
 end
 
--- Bagnon speichert Gildenbanken als "Name*"; die zählen nur, wenn man sie aktiv einschaltet.
+-- Bagnon stores guild banks as "Name*"; they only count when explicitly enabled.
 function BT.IsGuild(id) return id:sub(-1) == "*" end
 
 function BT.IsIgnored(id)
@@ -618,8 +618,8 @@ function BT.IsIgnored(id)
     return ignored
 end
 
--- Im Filter gewählter Charakter; nil bei "Alle Charaktere", "Gelernte Berufe (bester Charakter)", "Alle Berufe (auch ungelernte)".
--- Wirksamer Filter: "me" = der gerade eingeloggte Charakter (Standard), sonst der gespeicherte Wert.
+-- Character selected in the filter; nil for "Alle Charaktere", "Gelernte Berufe (bester Charakter)", "Alle Berufe (auch ungelernte)".
+-- Effective filter: "me" = the currently logged-in character (default), else the stored value.
 function BT.MatFilter()
     local filter = DB and DB.opt.matFilter
     if filter == "me" then return (BT.me and DB.chars[BT.me]) and BT.me or nil end
@@ -632,7 +632,7 @@ function BT.FocusChar()
     return nil
 end
 
--- Skill für Route und Guides: manueller Wert, sonst der gewählte Charakter, sonst der beste Charakter.
+-- Skill for route and guides: manual value, else the selected character, else the best character.
 function BT.Skill(profKey)
     local override = DB.opt.skill[profKey]
     if override then return override, "manuell" end
@@ -654,19 +654,19 @@ function BT.IsCurrentProf(profKey)
     return rec ~= nil and rec.skills ~= nil and rec.skills[profKey] ~= nil
 end
 
--- Zustand eines Rezepts: "known" (gelernt), "owned" (Rezept-Item vorhanden) oder "missing".
--- Mit profKey zählt "gelernt" nur beim Charakter, dessen Skill die Route bestimmt, wenn er den Beruf hat (ein
--- Rezept, das ein anderer Charakter kann, bringt ihm keine Skillpunkte); hat er ihn nicht, zählen alle Charaktere. Ein Rezept-Item in irgendeiner Tasche zählt weiter (handelbar).
+-- State of a recipe: "known" (learned), "owned" (recipe item present) or "missing".
+-- With profKey, "learned" only counts for the character whose skill determines the route, if they have the profession (a
+-- recipe another character knows gives them no skill points); if they do not, all characters count. A recipe item in any bag still counts (tradeable).
 local ownerCache, ownerStamp = {}, nil
 function BT.RecipeStatus(step, profKey)
     local only
     if profKey then
-        -- Charakter der Route je Beruf zwischenspeichern (wird in den Rechnungen sehr oft gefragt)
+        -- cache the route character per profession (asked very often during calculations)
         local stamp = tostring(BT.solveStamp) .. "|" .. tostring(DB.opt.matFilter)
         if ownerStamp ~= stamp then ownerCache, ownerStamp = {}, stamp end
         local cached = ownerCache[profKey]
         if cached == nil then
-            -- nur, wenn dieser Charakter den Beruf selbst hat; sonst zählen die Rezepte aller Charaktere
+            -- only if this character has the profession; otherwise the recipes of all characters count
             local _, who = BT.Skill(profKey)
             local rec = who and DB.chars[who]
             cached = (rec and rec.skills and rec.skills[profKey]) and who or false
@@ -692,7 +692,7 @@ function BT.RecipeStatus(step, profKey)
     return "missing"
 end
 
--- Alle Charaktere, die einen Beruf gelernt haben, höchster Skill zuerst.
+-- All characters who have learned a profession, highest skill first.
 function BT.ProfChars(profKey)
     local list = {}
     for id, rec in pairs(DB.chars) do
@@ -706,7 +706,7 @@ function BT.ProfChars(profKey)
     return list
 end
 
--- Lehrer: maßgeblich ist der aktive Charakter, wenn er den Beruf hat, sonst der mit dem höchsten Skill.
+-- Trainers: the active character decides if they have the profession, else the one with the highest skill.
 local function ProfessionOwner(profKey)
     local focus = BT.FocusChar()
     if focus then return DB.chars[focus] end
@@ -719,12 +719,12 @@ end
 function BT.RankLearned(profKey, rank)
     local rec = ProfessionOwner(profKey)
     if rec == nil then return false end
-    if rank.skill == 0 and rec.skills and rec.skills[profKey] then return true end -- Lehrling: Beruf ist gelernt
+    if rank.skill == 0 and rec.skills and rec.skills[profKey] then return true end -- Apprentice: profession is learned
     return rec.caps ~= nil and (rec.caps[profKey] or 0) >= rank.cap
 end
 
 function BT.RankDue(profKey, rank)
-    if rank.skill == 0 then return true end -- Lehrling geht immer
+    if rank.skill == 0 then return true end -- Apprentice always works
     local rec = ProfessionOwner(profKey)
     return rec ~= nil and rec.skills ~= nil and (rec.skills[profKey] or 0) >= rank.skill
 end
@@ -762,7 +762,7 @@ local function PlayerWorld()
     return ToWorld(mapID, position.x, position.y)
 end
 
--- Lehrer der eigenen Fraktion, die nächsten zuerst; ohne Entfernung (anderer Kontinent) dahinter.
+-- Trainers of the own faction, nearest first; those without distance (other continent) after them.
 function BT.NearestNpcs(rank)
     local faction = UnitFactionGroup("player")
     local letter = (faction == "Alliance" and "A") or (faction == "Horde" and "H") or nil
@@ -771,7 +771,7 @@ function BT.NearestNpcs(rank)
     for _, npc in ipairs(rank.npcs) do
         if not letter or npc.f:find(letter, 1, true) then
             local entry = { npc = npc, located = continent ~= nil }
-            if continent and npc.m and npc.x and npc.y then -- ohne x/y (Ort unbekannt): keine Entfernung
+            if continent and npc.m and npc.x and npc.y then -- without x/y (location unknown): no distance
                 local c, x, y = NpcWorld(npc)
                 if c == continent then entry.distance = math.sqrt((x - px) ^ 2 + (y - py) ^ 2) end
             end
@@ -796,7 +796,7 @@ function BT.NpcPlace(entry)
     return zone or "?"
 end
 
--- Der aktive Wegpunkt mit Beschreibung; nil, sobald er im Spiel entfernt oder ersetzt wurde.
+-- The active waypoint with description; nil as soon as it was removed or replaced in game.
 function BT.ActiveWaypoint()
     local wp = DB.opt.waypoint
     if not wp then return nil end
@@ -817,7 +817,7 @@ function BT.ActiveWaypoint()
     local c, x, y = ToWorld(wp.m, wp.x / 100, wp.y / 100)
     if not (continent and c == continent) then return wp, nil, nil end
     local distance = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
-    -- Weltkoordinaten: x zeigt nach Norden, y nach Westen; Blickrichtung und Drehung laufen gegen den Uhrzeigersinn.
+    -- World coordinates: x points north, y west; facing and rotation run counterclockwise.
     local angle
     if GetPlayerFacing then
         local ok, facing = pcall(GetPlayerFacing)
@@ -829,7 +829,7 @@ function BT.ActiveWaypoint()
 end
 
 
--- Sprichst du mit dem Ziel des Wegpunkts, hat er seinen Zweck erfüllt.
+-- If you talk to the waypoint's target, it has served its purpose.
 local function ClearWaypointOnInteraction()
     local wp = DB and BT.ActiveWaypoint()
     if not wp then return end
@@ -844,13 +844,13 @@ local function ClearWaypointOnInteraction()
 end
 BT.ClearWaypointOnInteraction = ClearWaypointOnInteraction
 
--- Setzt die Kartenmarkierung auf einen Lehrer; geht das nicht, stehen die Daten im Chat.
+-- Sets the map marker on a trainer; if that fails, the data goes to chat.
 function BT.SetWaypoint(entry, note)
     local npc, place = entry.npc, BT.NpcPlace(entry)
     local name = BT.NpcName(npc)
     local tag = "|cffffcc00BerufeTracker:|r "
     local suffix = note and (" - " .. note) or ""
-    if not (npc.m and npc.x and npc.y) then -- ohne Koordinaten: nur Name und Gebiet nennen
+    if not (npc.m and npc.x and npc.y) then -- without coordinates: only name the NPC and zone
         print(tag .. name .. ": " .. place .. " " .. L["(keine Koordinaten für eine Markierung)"] .. suffix)
         return false
     end
@@ -879,11 +879,11 @@ function BT.SetWaypoint(entry, note)
     return false
 end
 
--- Wegpunkt aus einer Liste (Lehrer, Händler …, die nächsten zuerst): erster Klick der erste, jeder weitere Klick
--- auf dieselbe Liste der nächste, nach dem letzten wieder der erste. Klickt man zwischendurch etwas anderes an
--- oder ist der Wegpunkt weg, beginnt es wieder vorn.
+-- Waypoint from a list (trainers, vendors ..., nearest first): first click the first, each further click
+-- on the same list the next, after the last the first again. Clicking something else in between
+-- or a removed waypoint starts over from the beginning.
 local cycle = { key = nil, index = 0 }
--- countFormat: z. B. L["Lehrer %d von %d"] - steht hinter der Notiz, damit klar ist, dass es weitere gibt
+-- countFormat: e.g. L["Lehrer %d von %d"] - appended to the note so it is clear there are more
 function BT.CycleWaypoint(key, list, note, countFormat)
     if not list or #list == 0 then return false end
     local wp = DB.opt.waypoint
@@ -894,7 +894,7 @@ function BT.CycleWaypoint(key, list, note, countFormat)
     cycle.key, cycle.index = key, index
     local suffix = #list > 1 and (" (" .. (countFormat or "%d/%d"):format(index, #list) .. ")") or ""
     local ok = BT.SetWaypoint(list[index], (note or "") .. suffix)
-    -- Karte beim Ziel öffnen (wie bei den Sammelgebieten); über C_Map.OpenWorldMap, im Kampf nicht möglich
+    -- Open the map at the target (as for gathering zones); via C_Map.OpenWorldMap, not possible in combat
     local m = list[index].npc and list[index].npc.m
     if ok and m and C_Map and C_Map.OpenWorldMap and not (InCombatLockdown and InCombatLockdown()) then
         pcall(C_Map.OpenWorldMap, m)
@@ -902,7 +902,7 @@ function BT.CycleWaypoint(key, list, note, countFormat)
     return ok
 end
 
--- raw = nur die Guides aus den Daten, ohne den eigenen "Günstigster Weg" (Bausteine für ihn).
+-- raw = only the guides from the data, without the own "Günstigster Weg" (building blocks for it).
 function BT.GuideList(prof, raw)
     local list = { { key = "metabot", title = "Metabot", url = "https://metabot.gg/en/wow-forever/professions", steps = prof.steps } }
     for _, guide in ipairs(prof.alts or {}) do list[#list + 1] = guide end
@@ -941,7 +941,7 @@ end
 
 function BT.SetGuide(prof, key) DB.opt.guide[prof.key] = key end
 
--- Setzt einen Guide für alle Berufe und hebt die Einzelauswahl auf.
+-- Sets one guide for all professions and clears the individual selection.
 function BT.SetAllGuides(key)
     DB.opt.guideAll = key
     wipe(DB.opt.guide)
@@ -956,7 +956,7 @@ function BT.FilterChars()
     return list
 end
 
--- Höchster Skill eines Berufs unter den Charakteren der eigenen Fraktion (manueller Wert hat Vorrang).
+-- Highest skill of a profession among the own faction's characters (manual value takes precedence).
 local function BestSkill(profKey)
     local override = DB.opt.skill[profKey]
     if override then return override, "manuell" end
@@ -968,10 +968,10 @@ local function BestSkill(profKey)
     return best, who
 end
 
--- Skills, mit denen ein Beruf in die Materialliste eingeht (einer je Charakter); leer = vom Filter ausgeschlossen.
--- Filter: nil = alle Berufe aller Charaktere der eigenen Fraktion, jeder mit seinem eigenen Skill;
--- "once" = jeder Beruf einmal mit dem besten Charakter, auch ungelernte; "learned" = gelernte Berufe einmal;
--- sonst ein einzelner Charakter.
+-- Skills with which a profession enters the material list (one per character); empty = excluded by the filter.
+-- Filter: nil = all professions of all characters of the own faction, each with their own skill;
+-- "once" = each profession once with the best character, unlearned too; "learned" = learned professions once;
+-- otherwise a single character.
 local function FilteredSkills(profKey)
     if DB.opt.noGather and BT.PROF_BY_KEY[profKey].gather then return {} end
     local filter = BT.MatFilter()
@@ -994,15 +994,15 @@ local function FilteredSkills(profKey)
     return list
 end
 
--- Anteil einer Einkaufsliste, der bei diesem Skill noch offen ist.
+-- Share of a shopping list that is still open at this skill.
 local function LumpShare(step, skill)
     if skill >= step.t then return 0 end
     if skill <= step.f then return 1 end
     return (step.t - skill) / (step.t - step.f)
 end
 
--- Noch offene Herstellungen: voraussichtlich nach Rezeptfarbe und Chance je Skillpunkt (BT.StepCrafts), für jeden
--- Guide gleich gerechnet. BT.useGuideCounts (nur Tests) nimmt stattdessen die Zahl des Guides.
+-- Remaining crafts: estimated by recipe color and chance per skill point (BT.StepCrafts), computed the same for
+-- every guide. BT.useGuideCounts (tests only) uses the guide's number instead.
 local function RemainingCrafts(step, skill)
     if skill >= step.t then return 0 end
     if BT.StepCrafts and not BT.useGuideCounts then
@@ -1015,7 +1015,7 @@ local function RemainingCrafts(step, skill)
 end
 BT.RemainingCrafts = RemainingCrafts
 
--- Hat irgendein Charakter der eigenen Fraktion (nicht ausgeblendet) den Beruf gelernt?
+-- Has any character of the own faction (not hidden) learned the profession?
 function BT.LearnedByAnyone(profKey)
     for id, rec in pairs(DB.chars) do
         if rec.skills and rec.skills[profKey] and not BT.IsIgnored(id) and BT.SameFaction(id) then return true end
@@ -1023,7 +1023,7 @@ function BT.LearnedByAnyone(profKey)
     return false
 end
 
--- Zählt der Beruf beim aktuellen Filter mit (wie in der Materialliste)?
+-- Does the profession count under the current filter (as in the material list)?
 BT.FilteredSkills = function(profKey) return FilteredSkills(profKey) end
 
 function BT.ProfCounted(profKey)
@@ -1034,17 +1034,17 @@ function BT.StepRemaining(step, profKey)
     return RemainingCrafts(step, (BT.Skill(profKey)))
 end
 
--- Kennung aller Eingaben der eigenen Guides: ändert sie sich nicht, bleibt das berechnete Ergebnis gültig.
+-- Signature of all inputs of the own guides: if it does not change, the computed result stays valid.
 local function InputSignature(totals)
     local faction = UnitFactionGroup and UnitFactionGroup("player")
-    -- Einstellungen: ändern sie sich, wird sofort neu gerechnet
+    -- settings: if they change, recompute immediately
     local ctx = { tostring(DB.opt.matFilter), tostring(BT.me), tostring(DB.opt.noGather), tostring(faction),
         "stock" .. tostring(DB.opt.stockScope) }
     for key, value in pairs(DB.opt.skill) do ctx[#ctx + 1] = "s" .. key .. value end
     for key in pairs(DB.opt.off) do ctx[#ctx + 1] = "o" .. key end
     table.sort(ctx, function(a, b) return tostring(a) < tostring(b) end)
     BT.inputCtx = table.concat(ctx, ";")
-    -- Daten: Bestand, Preise, Skills, gelernte Rezepte (neu gerechnet beim nächsten Öffnen des Fensters)
+    -- data: stock, prices, skills, learned recipes (recomputed the next time the window opens)
     local parts = { BT.inputCtx }
     local keys = {}
     for key, count in pairs(totals) do if count > 0 then keys[#keys + 1] = key end end
@@ -1069,8 +1069,8 @@ local function InputSignature(totals)
     return table.concat(parts, ";")
 end
 
--- Bedarf aller Materialien: skillsFor(Beruf) = Liste der Skills, mit denen der Beruf zählt; totals = Bestand.
--- Ergebnis je Material: need (gebraucht), have, missing, crafts (Zwischenprodukt selbst herstellen), byProf, buy.
+-- Demand for all materials: skillsFor(profession) = list of skills with which the profession counts; totals = stock.
+-- Result per material: need (required), have, missing, crafts (craft intermediate yourself), byProf, buy.
 local function Demand(skillsFor, totals)
     local demand, supply, share = {}, {}, {}
     local function AddShare(key, profKey, amount)
@@ -1113,12 +1113,12 @@ local function Demand(skillsFor, totals)
         local have = totals[key] or 0
         local missing = math.max(0, need - have)
         local recipe, crafts = BT.RECIPES[key], 0
-        -- Bedarf anteilig auf die Berufe verteilen, auch durch Zwischenprodukte hindurch.
+        -- Distribute demand proportionally to the professions, also through intermediates.
         local byProf = {}
         if need > 0 then
             for profKey, amount in pairs(share[key] or {}) do byProf[profKey] = amount * need / wanted end
         end
-        -- Kaufen oder herstellen: Zwischenprodukt im AH billiger als die Herstellung? Eigene Rohstoffe zählen gratis.
+        -- Buy or craft: intermediate cheaper in the AH than crafting it? Own raw materials count as free.
         local buy = false
         if recipe and missing > 0 then
             local price, unit = BT.Price(key), 0
@@ -1147,8 +1147,8 @@ local function Demand(skillsFor, totals)
     return result, needTotal, haveTotal
 end
 
--- Bedarf eines einzelnen Charakters mit seinen eigenen Berufen und Skills, gedeckt nur durch seinen eigenen
--- Bestand (Taschen, Bank, Post), unabhängig von Filter und Bestandsauswahl. Für Bank und Briefkasten.
+-- Demand of a single character with their own professions and skills, covered only by their own
+-- stock (bags, bank, mail), independent of filter and stock selection. For bank and mailbox.
 function BT.CharNeed(id)
     local rec = DB.chars[id]
     local stock = {}
@@ -1181,12 +1181,12 @@ function BT.Solve()
         end
     end
 
-    -- Bestand schon jetzt bereitstellen: die eigenen Guides rechnen damit
+    -- provide stock right away: the own guides compute with it
     BT.totals, BT.byChar = totals, byChar
     BT.solveStamp = (BT.solveStamp or 0) + 1
     BT.inputSig = InputSignature(totals)
 
-    -- noch offene Herstellungen je Beruf (Route, beim Skill aus BT.Skill)
+    -- remaining crafts per profession (route, at the skill from BT.Skill)
     for _, prof in ipairs(BT.PROFS) do
         local crafts = 0
         if not DB.opt.off[prof.key] then
@@ -1211,8 +1211,8 @@ function BT.Solve()
     BT.cost, BT.unpriced = cost, unpriced
 end
 
--- Anteil eines Materials, der auf Herstellungsberufe entfällt: Sammelberufe (Bergbau, Kräuterkunde ...)
--- zählen nicht zu den Kosten, ihr Material sammelt man selbst.
+-- Share of a material attributed to crafting professions: gathering professions (mining, herbalism ...)
+-- do not count towards costs, you gather their material yourself.
 function BT.CraftShare(res)
     local total, craft = 0, 0
     for profKey, amount in pairs(res.byProf or {}) do
@@ -1224,8 +1224,8 @@ function BT.CraftShare(res)
     return craft / total
 end
 
--- Kaufkosten eines Materials in der Materialliste (ohne Anteil der Sammelberufe).
--- Dauer lesbar: "1 h 5 min", "12 min", "45 s"
+-- Purchase cost of a material in the material list (without the gathering professions' share).
+-- Readable duration: "1 h 5 min", "12 min", "45 s"
 function BT.Duration(seconds)
     seconds = math.floor((seconds or 0) + 0.5)
     if seconds >= 3600 then return L["%d h %d min"]:format(math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)) end
@@ -1245,7 +1245,7 @@ function BT.Update()
     if BT.RefreshUI then BT.RefreshUI() end
     if BT.RefreshProfessionMarks then BT.RefreshProfessionMarks() end
     if BT.RefreshStockPanels then BT.RefreshStockPanels() end
-    -- geänderter Bestand (z. B. beim Looten), Skill oder Rezept: berechnete Wege kurz danach im Hintergrund erneuern
+    -- changed stock (e.g. when looting), skill or recipe: refresh computed routes shortly after in the background
     if BT.SchedulePlanRefresh then BT.SchedulePlanRefresh() end
 end
 
@@ -1281,7 +1281,7 @@ function handlers.PLAYER_LOGIN()
     DB.opt.matCollapsed = DB.opt.matCollapsed or {}
     DB.opt.guide = DB.opt.guide or {}
     DB.prices = DB.prices or {}
-    -- Standard im Filter: aktueller Charakter (nur, wenn noch nie etwas gewählt wurde)
+    -- default filter: current character (only if nothing has ever been selected)
     if not DB.opt.filterDefaulted then
         DB.opt.filterDefaulted = true
         if DB.opt.matFilter == nil then DB.opt.matFilter = "me" end

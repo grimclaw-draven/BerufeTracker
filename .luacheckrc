@@ -1,8 +1,8 @@
--- luacheck-Einstellungen für BerufeTracker (WoW-Addon, Lua 5.1). Aufruf: python -I tools/lint.py
+-- luacheck settings for BerufeTracker (WoW addon, Lua 5.1). Run: python -I tools/lint.py
 std = "lua51"
 max_line_length = false
 codes = true
--- generierte Datendateien und Entwicklungsordner nicht prüfen
+-- do not check generated data files and development folders
 exclude_files = {
     ".github/**",
     ".vscode/**",
@@ -21,17 +21,17 @@ exclude_files = {
     "tools/**",
 }
 ignore = {
-    "212/_.*", -- unbenutzte Argumente mit _ am Anfang sind gewollt
-    "211/_.*", -- ebenso unbenutzte Variablen
+    "212/_.*", -- unused arguments starting with _ are intentional
+    "211/_.*", -- likewise unused variables
 }
--- eigene globale Namen (gespeicherte Variablen, Slash-Befehle); alles andere muss local sein
+-- own global names (saved variables, slash commands); everything else must be local
 globals = {
     "BerufeTrackerDB",
     "SLASH_BERUFETRACKER1",
     "SLASH_BERUFETRACKER2",
     "SlashCmdList",
 }
--- Spiel-API und Namen anderer Addons, die nur gelesen werden. Neue WoW-Funktion: hier eintragen.
+-- Game API and names from other addons that are only read. New WoW function: add it here.
 read_globals = {
     "ATTACHMENTS_MAX_RECEIVE",
     "AuctionFrameBrowse_Search",

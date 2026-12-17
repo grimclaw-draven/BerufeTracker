@@ -1,4 +1,4 @@
--- Generiert aus den Metabot-Leveling-Routen (Stand 09.11.2026). Nicht von Hand bearbeiten.
+-- Generated from the Metabot leveling routes (as of 2026-11-09). Do not edit by hand.
 local _, BT = ...
 BT.DATA_VERSION = 6
 

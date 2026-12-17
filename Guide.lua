@@ -1,35 +1,35 @@
--- BerufeTracker: eigener Guide "Günstigster Weg".
--- Bausteine sind alle Schritte aller Guides eines Berufs. Gewählt wird die billigste Kette bis zum Ende,
--- mit Materialkosten (AH oder Händler mit unbegrenztem Vorrat), Lehrer- und Rezeptkosten.
--- Vorhandene Materialien (alle Charaktere der eigenen Fraktion) zählen gratis, bis sie aufgebraucht sind.
--- Händlerware mit begrenztem Vorrat (Rezepte wie Materialien) zählt nur, wenn sie im AH zu haben ist.
+-- BerufeTracker: own guide "Günstigster Weg".
+-- Building blocks are all steps of all guides of a profession. The cheapest chain to the end is chosen,
+-- with material costs (AH or vendor with unlimited stock), trainer and recipe costs.
+-- Owned materials (all characters of the own faction) count as free until they are used up.
+-- Vendor goods with limited stock (recipes as well as materials) only count if they are available in the AH.
 local _, BT = ...
 local L = BT.L
 local COSTS = BT.COSTS or { train = {}, recipe = {}, vendor = {}, sell = {} }
 
-local UNAVAILABLE = 10000000 -- 1000g: Rezept nicht zu bekommen (nur Drop, nicht im AH) -> nur ohne Alternative
-local UNKNOWN_PRICE = 1000   -- 10s je Stück, wenn es gar keinen Anhaltspunkt gibt
-local ESTIMATE_FACTOR = 4    -- ohne AH-Preis: Verkaufspreis beim Händler × 4 als grobe Schätzung
-local BELOW = 0.001          -- Schritte unter dem aktuellen Skill zählen kaum (nur damit die Route vollständig bleibt)
-local TIME_WEIGHT = 1000000  -- schnellster Weg: 100g je Sekunde, damit Zeit immer vor Gold geht
-local TIE_WEIGHT = 0.01      -- günstigster Weg: Zeit nur als winziger Ausgleich bei Gleichstand im Gold
+local UNAVAILABLE = 10000000 -- 1000g: recipe not obtainable (drop only, not in the AH) -> only without an alternative
+local UNKNOWN_PRICE = 1000   -- 10s per unit when there is no clue at all
+local ESTIMATE_FACTOR = 4    -- without an AH price: vendor sell price x 4 as a rough estimate
+local BELOW = 0.001          -- steps below the current skill hardly count (only so the route stays complete)
+local TIME_WEIGHT = 1000000  -- fastest way: 100g per second, so time always comes before gold
+local TIE_WEIGHT = 0.01      -- cheapest way: time only as a tiny tie-breaker when gold is equal
 
 local dirty = { cost = true, time = true, cheapest = true }
 BT.planVersion = 0
 
--- Mit den aktuellen Daten neu rechnen: beim Öffnen des Fensters, über den Knopf "Wege neu berechnen" und
--- automatisch kurz nach geändertem Bestand (BT.SchedulePlanRefresh). Geänderte Einstellungen (Filter, Charakter,
--- Fraktion, abgewählte Berufe) rechnen ohnehin sofort neu.
+-- Recompute with current data: when opening the window, via the button "Wege neu berechnen" and
+-- automatically shortly after the stock changed (BT.SchedulePlanRefresh). Changed settings (filter, character,
+-- faction, deselected professions) recompute immediately anyway.
 function BT.MarkPlansDirty()
     dirty.cost, dirty.time, dirty.cheapest = true, true, true
     BT.openStamp = (BT.openStamp or 0) + 1
 end
 
--- Muss neu gerechnet werden? (Tests rechnen immer mit den aktuellen Daten)
+-- Does it need recomputing? (Tests always compute with current data)
 local function Stale(cache, kind)
     if cache.sig == nil then return true end
     if cache.sig == BT.inputSig then
-        dirty[kind] = false -- schon aktuell: der Wunsch "neu rechnen" ist erfüllt (sonst rechnete die nächste Änderung sofort)
+        dirty[kind] = false -- already up to date: the "recompute" request is fulfilled (otherwise the next change would recompute immediately)
         return false
     end
     return BT.syncCompute or cache.ctx ~= BT.inputCtx or dirty[kind]
@@ -37,11 +37,11 @@ end
 
 
 
-local StepCrafts -- Herstellungen je Skillpunkt für jeden Schritt (unten gesetzt, sobald die Rezeptvorlagen da sind)
+local StepCrafts -- crafts per skill point for each step (set below once the recipe templates exist)
 
 local function Prices(key) return (BT.db and BT.db.prices and BT.db.prices[key]) or {} end
 
--- Marktpreis je Stück ohne Bestand: AH oder Händler mit unbegrenztem Vorrat. Gibt Preis und Quelle.
+-- Market price per unit without stock: AH or vendor with unlimited stock. Returns price and source.
 local function Market(key)
     local entry, data = Prices(key), COSTS.vendor[key]
     local best, how
@@ -54,8 +54,8 @@ local function Market(key)
 end
 BT.MarketPrice = Market
 
--- Kosten, ein Rezept zu lernen: 0, wenn bekannt oder das Rezept-Item schon da ist.
-local currentProf -- Beruf, der gerade gerechnet wird (für "gelernt" beim richtigen Charakter)
+-- Cost to learn a recipe: 0 if known or the recipe item is already there.
+local currentProf -- profession currently being computed (for "learned" on the right character)
 local function LearnCost(step, profKey)
     if step.src == "A" then return 0, "auto" end
     if BT.RecipeStatus(step, profKey or currentProf) ~= "missing" then return 0, "known" end
@@ -77,7 +77,7 @@ local function LearnCost(step, profKey)
 end
 BT.LearnCost = LearnCost
 
--- Marktpreis mit Schätzung, wenn es keinen gibt (ohne Bestand, ohne Herstellen).
+-- Market price with an estimate if there is none (without stock, without crafting).
 local function BaseMarket(key)
     local price, how = Market(key)
     if price then return price, how end
@@ -86,8 +86,8 @@ local function BaseMarket(key)
     return UNKNOWN_PRICE, "none"
 end
 
--- Zeit je Stück, ein Zwischenprodukt selbst herzustellen: Zauberzeit plus Abklingzeit als Wartezeit (Sekunden).
--- Mondstoff, Arkanitbarren, Transmutationen: Stunden bis Tage je Herstellung. Gekauftes kostet keine Zeit.
+-- Time per unit to craft an intermediate product yourself: cast time plus cooldown as waiting time (seconds).
+-- Mooncloth, Arcanite Bar, transmutations: hours to days per craft. Bought items cost no time.
 local function MakeTime(key)
     local entry = BT.CRAFT_TIME and BT.CRAFT_TIME[key]
     if not entry then return 0 end
@@ -97,16 +97,16 @@ BT.MakeTime = MakeTime
 
 local function TimeWeight(mode) return mode == "time" and TIME_WEIGHT or TIE_WEIGHT end
 
--- Spielt den Materialverbrauch nach: zuerst aus dem Bestand, was fehlt, wird gekauft oder - wenn günstiger -
--- aus Rohstoffen hergestellt (auch aus eigenen, z. B. Leinenstoffballen aus vorhandenem Leinenstoff).
--- Modus "time": Herstellen kostet zusätzlich seine Zeit (inkl. Abklingzeit), Kaufen im AH keine.
--- ranOut[key] = Skill, bei dem der Bestand eines Materials aufgebraucht war; seconds = Zeit für Zwischenprodukte.
+-- Replays material consumption: first from stock, whatever is missing is bought or - if cheaper -
+-- crafted from raw materials (including own ones, e.g. Bolt of Linen Cloth from owned Linen Cloth).
+-- Mode "time": crafting additionally costs its time (including cooldown), buying in the AH costs none.
+-- ranOut[key] = skill at which the stock of a material was used up; seconds = time for intermediate products.
 local function NewConsumer(stock, mode)
     local self = { stock = stock, bought = 0, estimated = false, ranOut = {}, at = 0, seconds = 0 }
     local weight = TimeWeight(mode)
-    local function Unit(key, depth) -- Wert je Stück im Moment (Gold, im Zeitmodus plus Zeit)
+    local function Unit(key, depth) -- value per unit right now (gold, in time mode plus time)
         if (stock[key] or 0) > 1e-9 then return 0 end
-        local price = Market(key) -- ohne echten Preis: Zwischenprodukte herstellen statt Schätzpreis
+        local price = Market(key) -- without a real price: craft intermediate products instead of using an estimated price
         local recipe = BT.RECIPES[key]
         if recipe and depth < 5 then
             local sum = 0
@@ -115,7 +115,7 @@ local function NewConsumer(stock, mode)
             if not price or sum < price then return sum end
         end
         if price then return price end
-        return (BaseMarket(key)) + MakeTime(key) * weight -- nur selbst herstellbar: Zeit zählt mit
+        return (BaseMarket(key)) + MakeTime(key) * weight -- only craftable yourself: time counts too
     end
     function self.Take(key, amount, depth)
         depth = depth or 0
@@ -140,21 +140,21 @@ local function NewConsumer(stock, mode)
         end
         if not price then
             price, how = BaseMarket(key)
-            self.seconds = self.seconds + rest * MakeTime(key) -- ohne Marktpreis bleibt nur selbst herstellen
+            self.seconds = self.seconds + rest * MakeTime(key) -- without a market price, only crafting it yourself remains
         end
         if self.log then self.log[key] = (self.log[key] or 0) + rest end
         self.bought = self.bought + rest * price
         if how == "est" or how == "none" then
             self.estimated = true
-            self.estimatedCost = (self.estimatedCost or 0) + rest * price -- geschätzter Anteil (ohne echten Preis)
+            self.estimatedCost = (self.estimatedCost or 0) + rest * price -- estimated share (without a real price)
         end
     end
     return self
 end
 BT.NewConsumer = NewConsumer
 
--- Stückpreis je Skill: gratis, solange der Bestand laut letzter Simulation reicht (freeUntil[key] = ab diesem
--- Skill aufgebraucht), sonst Markt oder Herstellen. Zwischenergebnisse je Skill zwischengespeichert.
+-- Unit price per skill: free as long as the stock lasts according to the last simulation (freeUntil[key] = used up
+-- from this skill on), otherwise market or crafting. Intermediate results cached per skill.
 local function MakeTimedPricer(freeUntil, mode)
     local weight = TimeWeight(mode)
     local memoS, memo = nil, {}
@@ -190,8 +190,8 @@ local function MakeTimedPricer(freeUntil, mode)
     return Price
 end
 
--- Verbrauch einer geplanten Route nachspielen. Abschnitte: { cand = {step}, from, to } (Rezept, Chance je Punkt)
--- oder { block = {step, perPoint}, from, to } (Guide-Abschnitt). Setzt seg.cost und seg.est.
+-- Replay the consumption of a planned route. Segments: { cand = {step}, from, to } (recipe, chance per point)
+-- or { block = {step, perPoint}, from, to } (guide section). Sets seg.cost and seg.est.
 local function Simulate(segments, skill, stock, mode)
     local consumer = NewConsumer(stock, mode)
     for _, seg in ipairs(segments) do
@@ -202,17 +202,17 @@ local function Simulate(segments, skill, stock, mode)
             consumer.at = s
             local c = StepCrafts(step, s)
             for _, reagent in ipairs(step.r) do consumer.Take(reagent[1], c * reagent[2]) end
-            -- hergestellte Zwischenprodukte (z. B. Seidenstoffballen) stehen später wieder zur Verfügung
+            -- crafted intermediate products (e.g. Bolt of Silk Cloth) are available again later
             if step.out then consumer.stock[step.out] = (consumer.stock[step.out] or 0) + c * (step.mk or 1) end
         end
         seg.cost, seg.est = consumer.bought - before, consumer.estimated
-        seg.extraSeconds = consumer.seconds - beforeSeconds -- Zeit für selbst hergestellte Zwischenprodukte
+        seg.extraSeconds = consumer.seconds - beforeSeconds -- time for intermediate products crafted yourself
         consumer.estimated = est or consumer.estimated
     end
     return consumer
 end
 
--- Bestand, der bis zu welchem Skill gratis ist (nach einer Simulation).
+-- Stock that is free up to which skill (after a simulation).
 local function FreeUntil(stock, consumer, maxSkill)
     local out = {}
     for key, count in pairs(stock) do
@@ -221,14 +221,14 @@ local function FreeUntil(stock, consumer, maxSkill)
     return out
 end
 
--- Alle Schritte aller Guides eines Berufs, doppelte zusammengefasst.
+-- All steps of all guides of a profession, duplicates merged.
 local function Candidates(prof)
     local list, seen = {}, {}
     for _, guide in ipairs(BT.GuideList(prof, true)) do
         if not guide.lump then
             for _, step in ipairs(guide.steps) do
                 local id = step.en .. "|" .. step.f .. "|" .. step.t .. "|" .. step.c
-                -- Abklingzeit- und Quest-Rezepte gelten für beide eigenen Guides nicht (BT.CRAFT_EXCLUDE)
+                -- cooldown and quest recipes do not apply to either of the own guides (BT.CRAFT_EXCLUDE)
                 if step.t > step.f and not seen[id] and not (BT.CRAFT_EXCLUDE and BT.CRAFT_EXCLUDE[step.en]) then
                     seen[id] = true
                     list[#list + 1] = { step = step, guide = guide.title }
@@ -239,15 +239,15 @@ local function Candidates(prof)
     return list
 end
 
--- Gleiche Rezepte direkt hintereinander zu einem Schritt zusammenfassen; Summen neu bilden
--- (Lernkosten und nicht erhältliche Rezepte je Rezept nur einmal).
+-- Merge identical recipes directly in a row into one step; rebuild the sums
+-- (learning cost and unobtainable recipes only once per recipe).
 local function Finish(steps)
     local merged = {}
     for _, step in ipairs(steps) do
         local prev = merged[#merged]
         if prev and prev.en == step.en and prev.t == step.f then
             prev.t, prev.c = step.t, prev.c + step.c
-            if (prev.src or "") == "" then prev.src = step.src end -- Quelle aus den Rezeptdaten statt "unbekannt"
+            if (prev.src or "") == "" then prev.src = step.src end -- source from the recipe data instead of "unknown"
             prev.costMat = (prev.costMat or 0) + (step.costMat or 0)
             prev.costLearn = math.max(prev.costLearn or 0, step.costLearn or 0)
             prev.unavailable = prev.unavailable or step.unavailable
@@ -272,7 +272,7 @@ local function Finish(steps)
     return { steps = merged, total = total, estimated = estimated, missing = missing }
 end
 
--- Guide-Eintrag für die Auswahl; die Schritte werden erst bei Bedarf berechnet.
+-- Guide entry for the selection; the steps are only computed when needed.
 function BT.CheapestGuide(prof)
     if prof.gather then return nil end
     local guide = { key = "cheapest", title = L["Günstigster Guide-Weg"], cheapest = true,
@@ -284,14 +284,14 @@ function BT.CheapestGuide(prof)
     end })
 end
 
--- ===== Guide "Günstigster berechneter Weg": unabhängig von den anderen Guides =====
--- Bausteine sind alle Rezepte des Berufs aus den Forever-Spieldaten (BT.ALLREC). Für jeden Skillpunkt zählt die
--- erwartete Zahl an Herstellungen nach Farbe: orange sicher, ab gelb Chance (grau - Skill) / (grau - gelb).
--- Lernkosten zählen, sobald ein Rezept zum ersten Mal benutzt wird.
+-- ===== Guide "Günstigster berechneter Weg": independent of the other guides =====
+-- Building blocks are all recipes of the profession from the Forever game data (BT.ALLREC). For each skill point the
+-- expected number of crafts counts by color: orange certain, from yellow chance (gray - skill) / (gray - yellow).
+-- Learning cost counts as soon as a recipe is used for the first time.
 
 local function NormalizeName(text) return (tostring(text):lower():gsub("[%p%s]", "")) end
 
--- Schritt-Vorlagen einmal beim Laden bauen (Namen, Aliasse für "schon gelernt", Rezept-Items fürs Inventar).
+-- Build step templates once at load time (names, aliases for "already learned", recipe items for the inventory).
 local TEMPLATES = {}
 do
     local getSpell = C_Spell and C_Spell.GetSpellName
@@ -330,7 +330,7 @@ do
 end
 BT.RECIPE_TEMPLATES = TEMPLATES
 
--- Erwartete Herstellungen für einen Skillpunkt bei Skill s; nil, wenn das Rezept dort nicht (mehr) zählt.
+-- Expected crafts for one skill point at skill s; nil if the recipe no longer counts there (or not yet).
 local function CraftsPerPoint(step, s)
     if s < step.l or s >= step.g then return nil end
     local chance = 1
@@ -339,7 +339,7 @@ local function CraftsPerPoint(step, s)
 end
 BT.CraftsPerPoint = CraftsPerPoint
 
--- Rezept-Vorlage (mit Farbgrenzen) zu einem beliebigen Schritt, auch aus den fremden Guides
+-- Recipe template (with color thresholds) for any step, including from the foreign guides
 local TEMPLATE_BY_EN = {}
 for _, list in pairs(TEMPLATES) do
     for _, tpl in ipairs(list) do TEMPLATE_BY_EN[tpl.en] = TEMPLATE_BY_EN[tpl.en] or tpl end
@@ -349,9 +349,9 @@ function BT.StepTemplate(step)
     return TEMPLATE_BY_EN[step.en]
 end
 
--- Herstellungen für einen Skillpunkt bei Skill s, wie gerechnet wird: eigene Rezept-Schritte nach Rezeptfarbe und
--- Chance; Schritte der fremden Guides (und von dort übernommene Abschnitte) mit der Zahl des Guides - die fremden
--- Guides bleiben so, wie sie sind, und der eigene Weg ist nie teurer als ein Guide.
+-- Crafts for one skill point at skill s, as computed: own recipe steps by recipe color and
+-- chance; steps of the foreign guides (and sections taken over from them) with the guide's number - the foreign
+-- guides stay as they are, and the own way is never more expensive than a guide.
 StepCrafts = function(step, s)
     local c = step.l and step.y and step.g and CraftsPerPoint(step, s)
     if c then return c end
@@ -362,7 +362,7 @@ BT.StepCrafts = StepCrafts
 
 local MAX_SKILL = 300
 
--- Zauberzeit je Herstellung in Sekunden: aus den Rezeptdaten, für Guide-Schritte über den Rezeptnamen.
+-- Cast time per craft in seconds: from the recipe data, for guide steps via the recipe name.
 local CAST_BY_NAME = {}
 for _, list in pairs(TEMPLATES) do
     for _, step in ipairs(list) do CAST_BY_NAME[step.en] = CAST_BY_NAME[step.en] or step.ct end
@@ -370,8 +370,8 @@ end
 local function CastTime(step) return step.ct or CAST_BY_NAME[step.en] or 5 end
 BT.CastTime = CastTime
 
--- Herstellzeit ab jetzt für einen Guide (nur Anzeige): eigene Wege aus ihrer Rechnung, sonst die offenen
--- Herstellungen des Guides (seine eigenen Zahlen) mal Zauberzeit des Rezepts. Einkaufslisten haben keine.
+-- Crafting time from now for a guide (display only): own ways from their computation, otherwise the open
+-- crafts of the guide (its own numbers) times the recipe's cast time. Shopping lists have none.
 function BT.GuideSeconds(guide, prof)
     if guide.lump then return nil end
     local plan = guide.cheapest and guide.plan
@@ -383,20 +383,20 @@ function BT.GuideSeconds(guide, prof)
     return seconds
 end
 
--- Modus "time" (schnellster Weg): eine Sekunde Herstellzeit wiegt mehr als jedes Gold, Gold entscheidet nur bei
--- Gleichstand. Nicht erhältliche Rezepte bleiben in beiden Modi das Letzte, was gewählt wird.
+-- Mode "time" (fastest way): one second of crafting time weighs more than any gold, gold only decides on a
+-- tie. Unobtainable recipes remain the last choice in both modes.
 local function LearnValue(learn, mode)
     if mode == "time" and learn >= UNAVAILABLE then return learn * 100000 end
     return learn
 end
 
--- Billigster (oder schnellster) Weg Punkt für Punkt. Zwei Arten von Bausteinen:
---  * Rezepte (Zustand = zuletzt benutztes Rezept, Herstellungen je Punkt nach Farbe und Chance)
---  * Abschnitte der anderen Guides (mit deren Herstellungszahlen), Start bei jedem Skill, Ende an einer Abschnittsgrenze.
--- Materialkosten werden für jeden Skillpunkt einzeln bewertet: Bestand ist nur gratis, bis er laut Simulation
--- aufgebraucht ist (auch innerhalb eines langen Guide-Abschnitts).
+-- Cheapest (or fastest) way point by point. Two kinds of building blocks:
+--  * Recipes (state = last used recipe, crafts per point by color and chance)
+--  * Sections of the other guides (with their craft counts), start at any skill, end at a section boundary.
+-- Material costs are evaluated for each skill point individually: stock is only free until, according to the simulation,
+-- it is used up (also within a long guide section).
 local function PlanAll(steps, blocks, skill, Price, withUnavailable, breaks, mode, yield)
-    -- Kosten einer Herstellung bei Skill s; ändern sich nur an den Stellen, an denen ein Material aufgebraucht ist
+    -- cost of one craft at skill s; changes only at the points where a material is used up
     local segOf, seg = {}, 0
     for s = 1, MAX_SKILL do
         if breaks and breaks[s] then seg = seg + 1 end
@@ -409,8 +409,8 @@ local function PlanAll(steps, blocks, skill, Price, withUnavailable, breaks, mod
         if hit then return hit end
         local sum = 0
         for _, reagent in ipairs(step.r) do sum = sum + Price(reagent[1], s) * reagent[2] end
-        -- schnellster Weg: Zeit vor Gold; günstigster Weg: Zeit nur als winziger Ausgleich bei Gleichstand
-        -- (z. B. zwei Rezepte aus gratis Bestand: das mit weniger Herstellungen gewinnt)
+        -- fastest way: time before gold; cheapest way: time only as a tiny tie-breaker
+        -- (e.g. two recipes from free stock: the one with fewer crafts wins)
         sum = sum + CastTime(step) * TimeWeight(mode)
         craftCache[step] = sum
         return sum
@@ -428,11 +428,11 @@ local function PlanAll(steps, blocks, skill, Price, withUnavailable, breaks, mod
         if withUnavailable or learn < UNAVAILABLE then
             local step = cand.step
             local block = { step = step, guide = cand.guide, learn = learn, how = how, value = LearnValue(learn, mode) }
-            -- frühestens ab der Lernstufe des Rezepts (manche Guides beginnen ein Rezept, bevor man es lernen kann)
+            -- at the earliest from the recipe's learning level (some guides start a recipe before you can learn it)
             local tpl = BT.StepTemplate(step)
             block.first = math.max(step.f, tpl and tpl.l or step.f)
-            -- Kosten bis zu jedem Skill im Abschnitt, Punkt für Punkt: Herstellungen nach Chance, Bestand nur,
-            -- solange er reicht
+            -- cost up to each skill in the section, point by point: crafts by chance, stock only
+            -- as long as it lasts
             local pre, acc = { [step.f] = 0 }, 0
             for q = step.f, step.t - 1 do
                 acc = acc + Craft(step, q) * StepCrafts(step, q) * (q >= skill and 1 or BELOW)
@@ -448,42 +448,42 @@ local function PlanAll(steps, blocks, skill, Price, withUnavailable, breaks, mod
     for p in pairs(ends) do endList[#endList + 1] = p end
     table.sort(endList)
 
-    local arrive = { [1] = 0 } -- billigste Kosten, Skill s zu erreichen
-    local viaBlock = {}        -- [s] = {von, Baustein}, wenn s am billigsten über einen Guide-Abschnitt erreicht wird
+    local arrive = { [1] = 0 } -- cheapest cost to reach skill s
+    local viaBlock = {}        -- [s] = {from, block} if s is reached most cheaply via a guide section
     local pend = {}
     local cur, bestArg, switched = {}, {}, {}
     local reached = 1
     for s = 1, MAX_SKILL - 1 do
         local base = arrive[s]
-        if yield and s % 10 == 0 then yield() end -- im Hintergrund in kleinen Stücken rechnen (Zeitbudget je Bild)
+        if yield and s % 10 == 0 then yield() end -- compute in small pieces in the background (time budget per frame)
         if not base then
-            -- nur über einen Guide-Abschnitt erreichbar (Guide-Weg ohne Einzelrezepte): hier weiter, Rezeptketten enden
+            -- reachable only via a guide section (guide way without single recipes): continue here, recipe chains end
             cur = {}
             local p = pend[s + 1]
             if p then arrive[s + 1], viaBlock[s + 1] = p[1], { p[2], p[3] } reached = s + 1 end
         else
         local weight = s >= skill and 1 or BELOW
-        -- Guide-Abschnitte, die bei s beginnen können
+        -- guide sections that can start at s
         for _, block in ipairs(guideBlocks) do
             local step = block.step
             if block.first <= s and s < step.t then
                 for _, e in ipairs(endList) do
                     if e > s and e <= step.t then
-                        -- Lernkosten voll, sobald der Abschnitt über den aktuellen Skill hinausreicht
+                        -- full learning cost as soon as the section reaches beyond the current skill
                         local total = base + (block.pre[e] - block.pre[s]) + block.value * (e > skill and 1 or weight)
                         if not pend[e] or total < pend[e][1] then pend[e] = { total, s, block } end
                     end
                 end
             end
         end
-        -- Rezepte Punkt für Punkt
+        -- recipes point by point
         local new, best, arg, sw = {}, nil, nil, {}
         for index, cand in ipairs(usable) do
             local crafts = CraftsPerPoint(cand.step, s)
             if crafts then
                 local cont = cur[index]
-                -- ein unter dem aktuellen Skill begonnenes Rezept hat seine Lernkosten nur mit BELOW bezahlt; wird
-                -- es ab hier weiter benutzt, zählen sie voll (sonst wirkt z. B. ein Muster ab 90 bei Skill 91 gratis)
+                -- a recipe started below the current skill has paid its learning cost only with BELOW; if it is
+                -- used further from here, it counts in full (otherwise e.g. a pattern from 90 at skill 91 looks free)
                 if cont and s == skill and cand.value > 0 then cont = cont + cand.value * (1 - BELOW) end
                 local switch = base + cand.value * weight
                 local start
@@ -504,7 +504,7 @@ local function PlanAll(steps, blocks, skill, Price, withUnavailable, breaks, mod
         if arrive[nextS] then reached = nextS end
         end
     end
-    -- Rückweg: Abschnitte {cand oder block, from, to}
+    -- backtrack: segments {cand or block, from, to}
     local segments, pos = {}, reached
     while pos > 1 do
         if viaBlock[pos] then
@@ -525,7 +525,7 @@ local function PlanAll(steps, blocks, skill, Price, withUnavailable, breaks, mod
     return segments, reached
 end
 
--- Material und Herstellungen eines Abschnitts (offen = ab dem aktuellen Skill).
+-- Materials and crafts of a segment (open = from the current skill).
 local function SegmentCrafts(seg, skill)
     local all, open = 0, 0
     local step = (seg.block or seg.cand).step
@@ -537,13 +537,13 @@ local function SegmentCrafts(seg, skill)
     return all, open
 end
 
--- Rechnet alle Berufe nacheinander (Bestand wird über die Berufe verteilt). yield: Pause zwischen den Teilen,
--- damit die Rechnung im Hintergrund über mehrere Bildschirmbilder laufen kann.
--- mode: "cost" (günstigster berechneter Weg), "time" (schnellster), "cheapest" (günstigster Guide-Weg: nur
--- Abschnitte der Guides, keine Einzelrezepte; gleiche Rechnung wie "cost").
-local EvalSteps -- unten: Kosten eines Wegs wie in den Auswahlmenüs
+-- Computes all professions one after another (stock is distributed across the professions). yield: pause between the parts,
+-- so the computation can run in the background over several frames.
+-- mode: "cost" (cheapest computed way), "time" (fastest), "cheapest" (cheapest guide way: only
+-- sections of the guides, no single recipes; same computation as "cost").
+local EvalSteps -- below: cost of a way as in the selection menus
 
--- Kosten eines Wegs wie in den Menüs (alle Skills des Filters), nicht erhältliche Rezepte als Strafe.
+-- Cost of a way as in the menus (all skills of the filter), unobtainable recipes as a penalty.
 local function MenuScore(steps, profKey, stock, skills)
     local copy = {}
     for key, count in pairs(stock) do copy[key] = count end
@@ -555,8 +555,8 @@ local function MenuScore(steps, profKey, stock, skills)
     return cost + missing * UNAVAILABLE, cost
 end
 
--- Setzt ein Guide ab dem aktuellen Skill ein Rezept ein, bevor man es lernen kann? Dann ist er so nicht machbar
--- und wird nicht als eigener Weg übernommen (der Guide selbst bleibt unverändert).
+-- Does a guide use a recipe from the current skill on before it can be learned? Then it is not feasible like this
+-- and is not taken over as an own way (the guide itself stays unchanged).
 local function TooEarly(steps, skill)
     for _, step in ipairs(steps) do
         local tpl = step.t > skill and BT.StepTemplate(step)
@@ -566,7 +566,7 @@ local function TooEarly(steps, skill)
 end
 BT.GuideTooEarly = TooEarly
 
--- Ein ganzer fremder Guide als eigener Weg (unverändert übernommen, Kosten je Schritt wie in den Menüs).
+-- A whole foreign guide as an own way (taken over unchanged, cost per step as in the menus).
 local function GuideAsPlan(guide, profKey, stock, skill)
     local copy = {}
     for key, count in pairs(stock) do copy[key] = count end
@@ -594,14 +594,14 @@ local function ComputePlans(mode, yield)
         if templates and not prof.gather then
             local skill = BT.Skill(prof.key) or 0
             local blocks = Candidates(prof)
-            -- Mehrere Runden: jede plant mit dem Verbrauch der vorigen. Gewählt wird die Runde, die laut
-            -- Verbrauchssimulation wirklich am wenigsten kostet (Gold bzw. Zeit), nicht einfach die letzte.
-            -- prefix: schon feststehende Abschnitte ab dem aktuellen Skill (Gratis-Material zuerst, siehe unten);
-            -- geplant wird dann ab startSkill mit dem Bestand, der danach übrig ist.
+            -- Several rounds: each plans with the consumption of the previous one. The round chosen is the one that according to
+            -- the consumption simulation really costs the least (gold or time), not simply the last one.
+            -- prefix: already fixed segments from the current skill on (free materials first, see below);
+            -- planning then starts at startSkill with the stock left over after that.
             local function Rounds(prefix, startSkill, startStock, maxRounds)
                 local freeUntil = FreeUntil(startStock, nil, MAX_SKILL)
                 local segments, reached, consumer, bestScore
-                -- eine Planung mit diesen Gratis-Grenzen, bewertet mit der echten Verbrauchssimulation
+                -- one planning with these free limits, evaluated with the real consumption simulation
                 local function Try(free)
                     local Price = MakeTimedPricer(free, priceMode)
                     local breaks = {}
@@ -637,7 +637,7 @@ local function ComputePlans(mode, yield)
                 end
                 for _ = 1, maxRounds do
                     local cons = Try(freeUntil)
-                    -- einmal als knapp erkannt, bleibt ein Material knapp (sonst pendelt die Planung zwischen zwei Wegen)
+                    -- once recognized as scarce, a material stays scarce (otherwise the planning oscillates between two ways)
                     local nextFree, changed = FreeUntil(startStock, cons, MAX_SKILL), false
                     for key, value in pairs(nextFree) do
                         value = math.min(value, freeUntil[key] or value)
@@ -647,10 +647,10 @@ local function ComputePlans(mode, yield)
                     freeUntil = nextFree
                     if not changed then break end
                 end
-                -- Bestand, der ohnehin aufgebraucht wird, ist nicht gratis: jedes Stück, das man früh verbraucht, muss
-                -- später gekauft werden. Gilt er bis dahin als gratis, wählt die Planung Rezepte, die viel davon
-                -- verbrauchen (z. B. Wollhandschuhe mit 3 Ballen statt Wollcapes mit einem). Deshalb zusätzlich eine
-                -- Planung, in der knapper Bestand von Anfang an zum Marktpreis zählt; die Simulation entscheidet.
+                -- stock that gets used up anyway is not free: every unit used early must be
+                -- bought later. If it counts as free until then, the planning picks recipes that consume a lot
+                -- of it (e.g. Wool gloves with 3 bolts instead of Wool capes with one). Therefore additionally a
+                -- planning in which scarce stock counts at market price from the start; the simulation decides.
                 local scarce, any = {}, false
                 for key, value in pairs(freeUntil) do
                     if value > MAX_SKILL then scarce[key] = value else any = true end
@@ -659,13 +659,13 @@ local function ComputePlans(mode, yield)
                 return segments, reached, consumer, bestScore
             end
             local segments, reached, consumer, bestScore = Rounds({}, skill, stock, 6)
-            -- Variante "Gratis-Material zuerst": Rezepte, die man schon kann und deren Material komplett im Bestand
-            -- liegt, gleich ab dem aktuellen Skill herstellen, solange sie Punkte bringen (z. B. Gegengift aus
-            -- vorhandenen Giftbeuteln, Matschschnapper vor dem Wels). Die Planung oben sieht das nicht, weil
-            -- Bestand bis zum Aufbrauchen als gratis gilt, egal wann man ihn nutzt. Zuerst das Rezept, das am
-            -- frühesten grau wird, bei Gleichstand das mit dem kleineren Vorrat. Die echte Simulation entscheidet
-            -- (gilt für den günstigsten und den schnellsten berechneten Weg; beim schnellsten zählt Zeit vor Gold,
-            -- die Variante gewinnt dort also nur ohne zusätzliche Herstellzeit). Der Guide-Weg hat keine Einzelrezepte.
+            -- Variant "Gratis-Material zuerst": recipes you already know and whose materials are completely in stock
+            -- are crafted right from the current skill as long as they give points (e.g. antidote from
+            -- owned venom sacs, Mudsnapper before the catfish). The planning above does not see this, because
+            -- stock counts as free until used up, no matter when you use it. First the recipe that turns
+            -- gray earliest, on a tie the one with the smaller supply. The real simulation decides
+            -- (applies to the cheapest and the fastest computed way; for the fastest, time comes before gold,
+            -- so the variant only wins there without extra crafting time). The guide way has no single recipes.
             if mode ~= "cheapest" and skill > 0 then
                 local left, s, prefix = {}, skill, {}
                 for key, count in pairs(stock) do left[key] = count end
@@ -687,7 +687,7 @@ local function ComputePlans(mode, yield)
                     while s < MAX_SKILL do
                         local crafts = CraftsPerPoint(best, s)
                         local enough = crafts ~= nil
-                        -- der letzte Punkt darf auch mit etwas weniger als den erwarteten Herstellungen klappen
+                        -- the last point may also succeed with slightly fewer than the expected crafts
                         for _, r in ipairs(best.r) do
                             if not enough or (left[r[1]] or 0) < crafts * r[2] * 0.5 then enough = false end
                         end
@@ -700,7 +700,7 @@ local function ComputePlans(mode, yield)
                 end
                 if #prefix > 0 and s < MAX_SKILL then
                     local segs2, reach2, cons2, score2 = Rounds(prefix, s, left, 3)
-                    -- bei (fast) Gleichstand, bis 1 Silber, gewinnt "Gratis-Material zuerst": so erwartet man es
+                    -- on a (near) tie, up to 1 silver, "Gratis-Material zuerst" wins: that is what one expects
                     if score2 and score2 <= bestScore + 100 then
                         segments, reached, consumer = segs2, reach2, cons2
                     end
@@ -718,7 +718,7 @@ local function ComputePlans(mode, yield)
                 step.learnHow, step.estimated = src.how, seg.est
                 step.seconds = open * CastTime(src.step) + (seg.extraSeconds or 0)
                 seconds = seconds + step.seconds
-                -- beim berechneten Weg spielt die Herkunft keine Rolle, beim Guide-Weg schon
+                -- for the computed way the origin does not matter, for the guide way it does
                 step.fromGuide = mode == "cheapest" and src.guide or nil
                 if seg.block then step.y, step.l, step.g = nil, nil, nil end
                 if step.costLearn >= UNAVAILABLE then step.unavailable = true step.costLearn = 0 end
@@ -726,8 +726,8 @@ local function ComputePlans(mode, yield)
             end
             local plan = Finish(steps)
             plan.seconds = seconds
-            -- Abgleich mit den ganzen Guides, gerechnet wie in den Menüs: ist einer günstiger (z. B. weil die
-            -- Planung den Bestand anders verteilt), wird er übernommen. So ist der eigene Weg nie teurer als ein Guide.
+            -- Comparison with the whole guides, computed as in the menus: if one is cheaper (e.g. because the
+            -- planning distributes the stock differently), it is taken over. So the own way is never more expensive than a guide.
             if priceMode == "cost" and EvalSteps then
                 local skills = BT.ProfCounted(prof.key) and BT.FilteredSkills(prof.key) or { skill }
                 if #skills == 0 then skills = { skill } end
@@ -748,7 +748,7 @@ local function ComputePlans(mode, yield)
                         if not step.lump then guideSeconds = guideSeconds + BT.StepRemaining(step, prof.key) * CastTime(step) end
                     end
                     plan.seconds, plan.fromGuide = guideSeconds, winner.title
-                    -- Verbrauch des übernommenen Guides an den nächsten Beruf weitergeben
+                    -- pass the consumption of the taken-over guide on to the next profession
                     local copy = {}
                     for key, count in pairs(stock) do copy[key] = count end
                     EvalSteps(winner.steps, prof.key, copy, skill)
@@ -756,22 +756,22 @@ local function ComputePlans(mode, yield)
                 end
             end
             if yield then yield() end
-            stock = consumer.stock -- Rest geht an den nächsten Beruf
+            stock = consumer.stock -- the rest goes to the next profession
             out[prof.key] = plan
         end
     end
     return out
 end
 
--- ===== Zwischenspeicher und Hintergrundrechnung =====
--- Ergebnis je Modus zwischenspeichern; neu gerechnet wird nur, wenn sich die Eingaben (BT.inputSig: Bestand,
--- Preise, Skills, gelernte Rezepte, Filter) geändert haben und neu gerechnet werden soll (Stale). Die Rechnung
--- läuft im Hintergrund, bis dahin gilt das alte Ergebnis.
--- Alle offenen Rechnungen (höchstens eine je Modus) teilen sich einen Takt mit festem Zeitbudget je Bild: so
--- ruckelt das Spiel nicht, und trotzdem ist alles nach rund einer Sekunde fertig (früher ein kleines Stück je
--- Bild, das dauerte je nach Bildrate viele Sekunden). Zuerst der Modus, dessen Guide gerade gewählt ist.
-local FRAME_BUDGET_MS = 4   -- Rechenzeit je Bild außerhalb des Kampfes
-local COMBAT_BUDGET_MS = 1  -- im Kampf deutlich weniger
+-- ===== Cache and background computation =====
+-- Cache the result per mode; recomputed only if the inputs (BT.inputSig: stock,
+-- prices, skills, learned recipes, filter) have changed and a recompute is requested (Stale). The computation
+-- runs in the background; until then the old result applies.
+-- All pending computations (at most one per mode) share one tick with a fixed time budget per frame: so
+-- the game does not stutter, and still everything is done after about one second (previously a small piece per
+-- frame, which took many seconds depending on the frame rate). First the mode whose guide is currently selected.
+local FRAME_BUDGET_MS = 4   -- computation time per frame outside of combat
+local COMBAT_BUDGET_MS = 1  -- much less in combat
 local MODE_OF_GUIDE = { allrecipes = "cost", fastest = "time", cheapest = "cheapest" }
 local MODES = { "cost", "cheapest", "time" }
 local plans = { cost = {}, time = {}, cheapest = {} }
@@ -779,7 +779,7 @@ local jobs = {}
 local ticking = false
 local Clock = debugprofilestop or (os and os.clock and function() return os.clock() * 1000 end)
 
--- Modi, deren Guide gerade gewählt ist (für einen Beruf oder für alle)
+-- Modes whose guide is currently selected (for one profession or for all)
 local function ModesInUse()
     local used, opt = {}, BT.db and BT.db.opt
     if not opt then return used end
@@ -818,7 +818,7 @@ local function Tick()
             result.sig, result.ctx = job.sig, job.ctx
             plans[mode] = result
             BT.planVersion = BT.planVersion + 1
-            -- Anzeige erneuern, sobald der gewählte Guide fertig ist, und wenn alles fertig ist
+            -- refresh the display as soon as the selected guide is done, and when everything is done
             refresh = refresh or ModesInUse()[mode] or not next(jobs)
         end
     until not (start and Clock() - start < budget)
@@ -828,8 +828,8 @@ end
 
 local function StartJob(mode, sig)
     local job = jobs[mode]
-    if job and job.sig == sig then return end -- läuft schon mit diesen Eingaben
-    -- eine ältere Rechnung wird einfach ersetzt (ihre Coroutine wird nicht mehr fortgesetzt)
+    if job and job.sig == sig then return end -- already running with these inputs
+    -- an older computation is simply replaced (its coroutine is not resumed anymore)
     jobs[mode] = {
         co = coroutine.create(function() return ComputePlans(mode, coroutine.yield) end),
         sig = sig, ctx = BT.inputCtx,
@@ -856,17 +856,17 @@ local function GetPlans(mode)
     return cache
 end
 
--- Läuft gerade eine Rechnung im Hintergrund?
+-- Is a computation currently running in the background?
 function BT.PlansBusy() return next(jobs) ~= nil end
 
--- Passt ein schon gerechnetes Ergebnis nicht mehr zu den Eingaben (und rechnet auch nichts daran)?
+-- Does an already computed result no longer match the inputs (and nothing is computing on it)?
 local function Outdated(mode)
     local cache, job = plans[mode], jobs[mode]
     if cache.sig == nil or cache.sig == BT.inputSig then return false end
     return not (job and job.sig == BT.inputSig)
 end
 
--- relevant: nur diese Modi prüfen (Tabelle Modus -> true), sonst alle
+-- relevant: check only these modes (table mode -> true), otherwise all
 function BT.PlansOutdated(relevant)
     for _, mode in ipairs(MODES) do
         if (not relevant or relevant[mode]) and Outdated(mode) then return true end
@@ -874,23 +874,23 @@ function BT.PlansOutdated(relevant)
     return false
 end
 
--- Knopf "Wege neu berechnen" (und automatische Aktualisierung): mit den aktuellen Daten im Hintergrund neu rechnen.
+-- Button "Wege neu berechnen" (and automatic refresh): recompute in the background with current data.
 function BT.RefreshPlans()
     BT.MarkPlansDirty()
     BT.Update()
 end
 
--- Automatisch neu rechnen, wenn sich Bestand, Skills oder Rezepte geändert haben (z. B. beim Looten): erst, wenn
--- AUTO_DELAY Sekunden nichts mehr passiert ist, spätestens AUTO_MAX_WAIT nach der ersten Änderung, und
--- höchstens alle AUTO_GAP Sekunden. Nur, wenn die Ergebnisse gebraucht werden (Fenster offen oder eigener Guide
--- gewählt); sonst rechnet das Öffnen des Fensters ohnehin neu. Im Kampf wird gewartet.
+-- Recompute automatically when stock, skills or recipes have changed (e.g. when looting): only once
+-- nothing has happened for AUTO_DELAY seconds, at the latest AUTO_MAX_WAIT after the first change, and
+-- at most every AUTO_GAP seconds. Only if the results are needed (window open or own guide
+-- selected); otherwise opening the window recomputes anyway. In combat it waits.
 local AUTO_DELAY, AUTO_MAX_WAIT, AUTO_GAP, COMBAT_RETRY = 2, 8, 10, 5
 local autoToken, pendingSince, lastAuto = 0, nil, nil
 
 local function Now() return GetTime and GetTime() or 0 end
 
--- Modi, deren Ergebnis gerade gebraucht wird: bei offenem Fenster alle (Kosten in den Auswahlmenüs),
--- sonst nur die gewählten eigenen Guides (Route, Materialbedarf, Tooltips); nil = keiner
+-- Modes whose result is currently needed: with the window open all (costs in the selection menus),
+-- otherwise only the selected own guides (route, material need, tooltips); nil = none
 local function Needed()
     local frame = BerufeTrackerFrame
     if frame and frame.IsShown and frame:IsShown() then return nil end
@@ -913,7 +913,7 @@ function BT.SchedulePlanRefresh()
     local wait = math.max(0, math.min(AUTO_DELAY, pendingSince + AUTO_MAX_WAIT - now))
     if lastAuto then wait = math.max(wait, lastAuto + AUTO_GAP - now) end
     local function Fire()
-        if token ~= autoToken then return end -- eine neuere Änderung hat einen eigenen Zeitpunkt
+        if token ~= autoToken then return end -- a newer change has its own point in time
         if InCombatLockdown and InCombatLockdown() then C_Timer.After(COMBAT_RETRY, Fire) return end
         pendingSince = nil
         if not OutdatedAndNeeded() then return end
@@ -949,13 +949,13 @@ function BT.FastestGuide(prof)
         BT.ComputeFastest)
 end
 
--- ===== Kosten jedes Guides ab dem aktuellen Skill (für Auswahlmenüs und "Guide für alle") =====
--- Gleiche Rechnung für alle Guides: Material zum Marktpreis, vorhandene Materialien zuerst (über die Berufe
--- nacheinander verteilt), Lernkosten je Rezept einmal, nicht erhältliche Rezepte gezählt statt bezahlt.
+-- ===== Cost of each guide from the current skill on (for selection menus and "Guide für alle") =====
+-- Same computation for all guides: materials at market price, owned materials first (distributed across the professions
+-- one after another), learning cost once per recipe, unobtainable recipes counted instead of paid.
 EvalSteps = function(steps, profKey, stock, skill)
     local missing, learned, learnCost = 0, {}, 0
     local consumer = NewConsumer(stock)
-    consumer.log = BT.costLog -- nur zur Diagnose
+    consumer.log = BT.costLog -- for diagnostics only
     skill = skill or BT.Skill(profKey) or 0
     for _, step in ipairs(steps) do
         local amounts = {}
@@ -978,7 +978,7 @@ EvalSteps = function(steps, profKey, stock, skill)
             if not step.lump and not learned[step.en] then
                 learned[step.en] = true
                 local learn = LearnCost(step, profKey)
-                -- lange Abklingzeit oder nur über Quest: so nicht machbar, wie ein fehlendes Rezept zählen
+                -- long cooldown or quest only: not feasible like this, count like a missing recipe
                 if learn >= UNAVAILABLE or (BT.CRAFT_EXCLUDE and BT.CRAFT_EXCLUDE[step.en]) then missing = missing + 1 else learnCost = learnCost + learn end
             end
         end
@@ -988,10 +988,10 @@ end
 
 local costCache = {}
 
--- Ergebnis: [Guide-Schlüssel] = { total, missing, estimated, prof = { [Beruf] = {cost, missing} } },
--- dazu .active = Summe der gerade gewählten Guides.
+-- Result: [guide key] = { total, missing, estimated, prof = { [profession] = {cost, missing} } },
+-- plus .active = sum of the currently selected guides.
 function BT.GuideCosts()
-    -- neu nur, wenn sich Eingaben, eigene Pläne oder die Guide-Auswahl geändert haben
+    -- recompute only if inputs, own plans or the guide selection have changed
     local key = (BT.syncCompute and tostring(BT.inputSig) or (tostring(BT.inputCtx) .. "|" .. (BT.openStamp or 0)))
         .. "|" .. BT.planVersion .. "|" .. tostring(BT.db.opt.guideAll)
     for profKey, guideKey in pairs(BT.db.opt.guide) do key = key .. "|" .. profKey .. "=" .. guideKey end
@@ -1001,19 +1001,19 @@ function BT.GuideCosts()
         local stock = {}
         for item, count in pairs(BT.totals or {}) do stock[item] = count end
         local res = { total = 0, missing = 0, estimated = false, prof = {} }
-        -- zuerst die Berufe, die beim Filter mitzählen (sie bilden die Summe und teilen sich den Bestand),
-        -- danach die übrigen nur für das Auswahlmenü des einzelnen Berufs
+        -- first the professions that count for the filter (they form the sum and share the stock),
+        -- then the rest only for the selection menu of the single profession
         local log = BT.costLog
         for pass = 1, 2 do
             BT.costLog = pass == 1 and log or nil
             for _, prof in ipairs(BT.PROFS) do
                 local counted = BT.ProfCounted(prof.key)
-                -- Sammelberufe zählen nicht (ihr Material sammelt man selbst), wie in der Materialliste
+                -- gathering professions do not count (you gather their materials yourself), as in the material list
                 if not prof.gather and not BT.db.opt.off[prof.key] and counted == (pass == 1) then
                     local guide = pickGuide(prof)
                     local own = pass == 1 and stock or {}
                     if pass == 2 then for item, count in pairs(stock) do own[item] = count end end
-                    -- wie die Materialliste: bei mehreren Charakteren jeder mit seinem eigenen Skill
+                    -- like the material list: with several characters each with their own skill
                     local skills = counted and BT.FilteredSkills(prof.key) or { BT.Skill(prof.key) or 0 }
                     local cost, missing, est, learn, guess = 0, 0, false, 0, 0
                     for _, skill in ipairs(skills) do
@@ -1041,9 +1041,9 @@ function BT.GuideCosts()
     end
     local all = BT.db.opt.guideAll
     if all and out[all] and not next(BT.db.opt.guide) and not BT.diagLog then
-        out.active = out[all] -- ein Guide für alle Berufe: dieselbe Rechnung wie oben, nicht noch einmal
+        out.active = out[all] -- one guide for all professions: the same computation as above, not again
     else
-        BT.costLog = BT.diagLog -- Diagnose: Einkäufe der aktiven Auswahl je Material
+        BT.costLog = BT.diagLog -- diagnostics: purchases of the active selection per material
         out.active = Run(BT.ActiveGuide)
         BT.costLog = nil
     end

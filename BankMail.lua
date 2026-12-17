@@ -1,22 +1,22 @@
--- Bank und Briefkasten: "Das brauchst du"
--- * Bank offen: Liste der Materialien, die der eingeloggte Charakter für seine eigenen Berufe braucht und die in
---   seiner Bank liegen (abzüglich Taschen); Knopf "Alles Benötigte entnehmen" legt genau diese Mengen in die Taschen.
--- * Briefkasten offen: was andere eigene Charaktere (gleiche Fraktion) für ihre Berufe brauchen und der eingeloggte
---   Charakter übrig hat (Bestand minus eigener Bedarf); Klick hängt es an und trägt den Empfänger ein.
--- Bedarf je Charakter: BT.CharNeed (eigene Berufe/Skills, aktiver Guide, eigener Bestand).
+-- Bank and mailbox: "what you need"
+-- * Bank open: list of materials the logged-in character needs for their own professions that are in
+--   their bank (minus bags); button "Alles Benötigte entnehmen" moves exactly these amounts into the bags.
+-- * Mailbox open: what other own characters (same faction) need for their professions and the logged-in
+--   character has to spare (stock minus own demand); a click attaches it and fills in the recipient.
+-- Demand per character: BT.CharNeed (own professions/skills, active guide, own stock).
 local _, BT = ...
 local L = BT.L
 
 local PANEL_WIDTH, ROW_HEIGHT, MAX_ROWS = 260, 18, 18
-local STEP_DELAY = 0.25 -- Sekunden zwischen zwei Item-Bewegungen (Gegenstände sind kurz gesperrt)
-local MAX_TRIES = 12 -- so oft auf ein gesperrtes Fach warten, dann überspringen
+local STEP_DELAY = 0.25 -- seconds between two item moves (items are briefly locked)
+local MAX_TRIES = 12 -- how often to wait for a locked slot before skipping it
 
 local function Opt() return BT.db and BT.db.opt or {} end
--- Standard aus; im Tab Einstellungen einschalten (opt.stockHelper)
+-- off by default; enable in the Settings tab (opt.stockHelper)
 function BT.StockHelperOn() return Opt().stockHelper == true end
 
--- Briefkasten wirklich offen? Nicht nur das Ereignis MAIL_SHOW merken: kommt MAIL_CLOSED nicht an (z. B. beim
--- Weglaufen), stand das Post-Fenster sonst später an der Bank.
+-- Is the mailbox really open? Do not only track the MAIL_SHOW event: if MAIL_CLOSED does not arrive (e.g. when
+-- walking away), the mail window would otherwise later appear at the bank.
 local function MailIsOpen()
     if not BT.mailOpen then return false end
     if MailFrame and MailFrame.IsShown then return MailFrame:IsShown() and true or false end
@@ -25,11 +25,11 @@ end
 
 local function Prefix(text) print("|cffffcc00BerufeTracker:|r " .. text) end
 
--- Name für das Empfängerfeld: Forever-Schlüssel sind "Vorname Nachname", verschickt wird an den Vornamen.
+-- Name for the recipient field: Forever keys are "First Last", mail is sent to the first name.
 function BT.MailName(id) return (id:match("^(%S+)")) or id end
--- Post nach dem Anhängen gleich abschicken? (Einstellung, Standard aus)
+-- Send mail right after attaching? (setting, off by default)
 function BT.MailAutoSendOn() return BT.db and BT.db.opt and BT.db.opt.mailAutoSend == true or false end
--- Empfänger für die Post: in WoW Forever der komplette Name mit Nachname (wie der Charakter-Schlüssel).
+-- Recipient for mail: in WoW Forever the full name including surname (like the character key).
 function BT.MailRecipient(id) return id end
 
 local function Sorted(list)
@@ -40,12 +40,12 @@ local function Sorted(list)
     return list
 end
 
--- Was ein Charakter selbst braucht: Grundmaterialien und Zwischenprodukte, die nicht selbst hergestellt werden.
--- Selbst hergestellte Zwischenprodukte zählen über ihre Rohstoffe (sonst doppelt).
+-- What a character needs themselves: base materials and intermediates they do not craft themselves.
+-- Self-crafted intermediates count via their raw materials (otherwise double).
 local function Wanted(res, key) return res.need > 0 and not (BT.RECIPES[key] and res.crafts > 0) end
 
--- Eigener Bedarf des eingeloggten Charakters: zuerst aus den Taschen, dann aus der Post, dann aus der Bank gedeckt.
--- Liefert je Material, was davon aus der Bank kommen soll, und was in Taschen/Bank übrig ist.
+-- Own demand of the logged-in character: covered first from bags, then mail, then bank.
+-- Returns per material what should come from the bank, and what is left over in bags/bank.
 local function MyStock()
     local me = BT.me
     local rec = me and BT.db and BT.db.chars[me]
@@ -68,7 +68,7 @@ local function MyStock()
     return { need = mine, bags = bags, fromBank = fromBank, spareBags = spareBags, spareBank = spareBank }
 end
 
--- Bank: Menge je Material, die der eingeloggte Charakter für seine eigenen Berufe aus der Bank nehmen sollte.
+-- Bank: amount per material the logged-in character should take from the bank for their own professions.
 function BT.BankWithdrawList()
     local stock, list = MyStock(), {}
     if not stock then return list end
@@ -80,8 +80,8 @@ function BT.BankWithdrawList()
     return Sorted(list)
 end
 
--- Was andere Charaktere (gleiche Fraktion, keine Gildenbank, nicht ausgeblendet) noch brauchen und der eingeloggte
--- übrig hat: count = aus den Taschen sofort verschickbar, bank = liegt übrig in der Bank (dort entnehmen).
+-- What other characters (same faction, no guild bank, not hidden) still need and the logged-in one
+-- has to spare: count = can be mailed from the bags right away, bank = spare in the bank (withdraw there).
 function BT.MailSuggestions()
     local stock, list = MyStock(), {}
     if not stock then return list end
@@ -106,7 +106,7 @@ function BT.MailSuggestions()
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Gegenstände bewegen: eine Bewegung je Takt, gesperrte Fächer abwarten.
+-- Moving items: one move per tick, wait for locked slots.
 ---@class BTStockMove
 ---@field reserved table<string, boolean>
 ---@field moved number
@@ -147,7 +147,7 @@ local function FreeMailSlot()
     end
 end
 
--- Nächstes Fach mit dem Material in den Containern; nil, wenn keins mehr da ist.
+-- Next slot with the material in the containers; nil if there is none left.
 local function FindItem(containers, key, skip)
     for _, bag in ipairs(containers) do
         for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
@@ -157,7 +157,7 @@ local function FindItem(containers, key, skip)
     end
 end
 
--- completed = alles erledigt (bzw. Anhänge voll): dann onDone, z. B. die Post abschicken
+-- completed = everything done (or attachments full): then onDone, e.g. send the mail
 local function Finish(message, completed)
     local state = running
     wipe(queue)
@@ -169,7 +169,7 @@ end
 
 -- job = { kind = "bank"|"mail", key, count, done, tries, reserved, used }
 local Step
--- nächster Takt nur für denselben Durchgang (nach Stopp und Neustart läuft kein alter Takt weiter)
+-- next tick only for the same run (after stop and restart no old tick keeps running)
 local function Next(delay, token) C_Timer.After(delay, function() Step(token) end) end
 
 function Step(token)
@@ -236,11 +236,11 @@ local function Start(kind, items, doneText, onDone)
     if #queue == 0 then return end
     local token = {}
     running = { reserved = {}, moved = 0, doneText = doneText, onDone = onDone, token = token }
-    if BT.RefreshStockPanels then BT.RefreshStockPanels() end -- Knopf wird zu "Stopp"
+    if BT.RefreshStockPanels then BT.RefreshStockPanels() end -- button turns into "Stopp"
     Step(token)
 end
 
--- Stopp-Knopf: laufendes Entnehmen/Anhängen abbrechen; angehängte Post wird nicht abgeschickt.
+-- Stop button: abort the running withdraw/attach; attached mail is not sent.
 function BT.StopStockMove()
     if not running then return end
     running.onDone = nil
@@ -257,7 +257,7 @@ function BT.WithdrawNeeded()
     Start("bank", items, L["Benötigtes aus der Bank in die Taschen gelegt."])
 end
 
--- Abschicken, sobald alles angehängt ist (Betreff: vorhandener oder Name des ersten Materials).
+-- Send as soon as everything is attached (subject: existing one or name of the first material).
 local function SendNow(name, items)
     if not (MailIsOpen() and GetSendMailItem and GetSendMailItem(1) and SendMail) then return end
     local subject = SendMailSubjectEditBox and SendMailSubjectEditBox:GetText() or ""
@@ -265,7 +265,7 @@ local function SendNow(name, items)
     SendMail(name, subject, "")
 end
 
--- Post an einen eigenen Charakter: auf "Senden" umschalten, Empfänger eintragen, Materialien anhängen, abschicken.
+-- Mail to an own character: switch to "Senden", fill in recipient, attach materials, send.
 function BT.MailPrepare(who, items)
     if not (MailIsOpen() and SendMailNameEditBox) then return end
     if MailFrame and SendMailFrame and not SendMailFrame:IsShown() and MailFrameTab_OnClick then
@@ -274,7 +274,7 @@ function BT.MailPrepare(who, items)
     local name = BT.MailRecipient(who)
     local current = SendMailNameEditBox:GetText() or ""
     if current ~= "" and current:lower() ~= name:lower() then
-        -- anderer Empfänger mit Anhängen: nicht mischen
+        -- different recipient with attachments: do not mix
         if GetSendMailItem and GetSendMailItem(1) then
             Prefix(L["Im Postfach hängt schon etwas für %s – erst senden."]:format(current))
             return
@@ -282,7 +282,7 @@ function BT.MailPrepare(who, items)
     end
     SendMailNameEditBox:SetText(name)
     if SendMailNameEditBox.ClearFocus then SendMailNameEditBox:ClearFocus() end
-    -- Betreff gleich eintragen (bleibt beim erneuten Klick stehen, eigener Betreff wird nicht überschrieben)
+    -- fill in the subject right away (stays on repeated clicks, a custom subject is not overwritten)
     if SendMailSubjectEditBox and SendMailSubjectEditBox.SetText and items[1] then
         local subject = SendMailSubjectEditBox:GetText() or ""
         if subject == "" then SendMailSubjectEditBox:SetText(BT.ItemName(items[1].key) or "") end
@@ -294,7 +294,7 @@ function BT.MailPrepare(who, items)
     end
 end
 
--- Verschickte Materialien sofort beim Empfänger als Post zählen (bis er seinen Briefkasten öffnet).
+-- Count mailed materials as mail at the recipient right away (until they open their mailbox).
 local pendingSend
 local function NoteSend(recipient)
     if type(recipient) ~= "string" or recipient == "" then return end
@@ -314,7 +314,7 @@ local function ApplySend()
     pendingSend = nil
     if not (sent and BT.db) then return end
     Prefix(L["An %s gesendet."]:format(sent.name))
-    -- zuerst der volle Name, sonst (nur Vorname eingetippt) der Vorname
+    -- full name first, else (only first name typed) the first name
     local target
     for id in pairs(BT.db.chars) do
         if id ~= BT.me and id:lower() == sent.to then target = id end
@@ -339,7 +339,7 @@ local function ApplySend()
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Fenster
+-- Window
 local panels = {}
 
 local function Row(panel, index)
@@ -381,7 +381,7 @@ local function Panel(name, title, anchorTo)
     if panel then return panel end
     panel = CreateFrame("Frame", "BerufeTracker_" .. name, UIParent, "BasicFrameTemplateWithInset")
     panel:SetSize(PANEL_WIDTH, 120)
-    -- gehört zu Bank/Briefkasten und liegt immer über dem BerufeTracker-Fenster (das ist "HIGH")
+    -- belongs to bank/mailbox and always lies above the BerufeTracker window (which is "HIGH")
     panel:SetFrameStrata("DIALOG")
     panel:SetToplevel(true)
     panel:SetClampedToScreen(true)
@@ -452,7 +452,7 @@ end
 local function ItemIcon(key)
     local item = BT.ITEMS[key]
     if item and item.icon then return "Interface\\Icons\\" .. item.icon end
-    -- neue Items aus Recipes.lua haben kein Symbol in den Daten: beim Spiel nachfragen (wie in der Materialliste)
+    -- new items from Recipes.lua have no icon in the data: ask the game (as in the material list)
     local get = C_Item and C_Item.GetItemIconByID
     local icon = item and item.id and get and get(item.id)
     if icon and not (issecretvalue and issecretvalue(icon)) then return icon end
@@ -468,7 +468,7 @@ local function ItemLinkTooltip(tip, key)
     end
 end
 
--- Kopfzeile einer Gruppe ("Du brauchst:", "<Name> braucht:"); Klick wirkt auf die ganze Gruppe.
+-- Header of a group ("Du brauchst:", "<Name> braucht:"); a click applies to the whole group.
 local function GroupHeader(text, hint, onClick)
     return {
         text = "|cffffd100" .. text .. "|r",
@@ -486,7 +486,7 @@ local function RefreshBank()
     if not panel then return end
     if not (BT.bankOpen and BT.StockHelperOn()) then return panel:Hide() end
     local entries = {}
-    -- für den eingeloggten Charakter selbst
+    -- for the logged-in character themselves
     local own = BT.BankWithdrawList()
     if #own > 0 then
         entries[#entries + 1] = GroupHeader(L["Du brauchst:"], L["Klick: alles davon entnehmen."], function() Start("bank", own) end)
@@ -507,7 +507,7 @@ local function RefreshBank()
             onClick = function() Start("bank", { item }) end,
         }
     end
-    -- für andere Charaktere: übrig in der Bank, danach am Briefkasten verschicken
+    -- for other characters: spare in the bank, then mail them at the mailbox
     local groups = {}
     for _, item in ipairs(BT.MailSuggestions()) do
         if item.bank > 0 then
@@ -554,7 +554,7 @@ local function RefreshMail()
         BT.mailOpen = BT.mailOpen and MailIsOpen()
         return panel:Hide()
     end
-    -- nur, was in den Taschen liegt (aus der Bank lässt sich am Briefkasten nichts verschicken)
+    -- only what is in the bags (nothing can be mailed from the bank at the mailbox)
     local entries, groups = {}, {}
     for _, item in ipairs(BT.MailSuggestions()) do
         if item.count > 0 then
@@ -615,13 +615,13 @@ local function Init()
     end)
 end
 
--- SendMail nachträglich beobachten (sicherer Haken, verändert nichts); einmalig beim Login bzw. ersten Briefkasten.
+-- Observe SendMail afterwards (secure hook, changes nothing); once on login or first mailbox.
 local hooked, mailHideHooked = false, false
 local function CloseMail()
     BT.mailOpen = false
     if panels.MailPanel then panels.MailPanel:Hide() end
 end
--- Post-Fenster schließt mit dem Briefkasten (MailFrame gibt es erst, wenn er einmal offen war)
+-- Mail window closes with the mailbox (MailFrame only exists once it has been open)
 local function HookMailFrame()
     if mailHideHooked or not (MailFrame and MailFrame.HookScript) then return end
     mailHideHooked = true
@@ -641,7 +641,7 @@ events:SetScript("OnEvent", function(_, event)
     elseif event == "BANKFRAME_OPENED" then
         BT.bankOpen = true
         if not MailIsOpen() then CloseMail() end
-        C_Timer.After(0.6, RefreshBank) -- nach dem Bank-Scan in Core.lua
+        C_Timer.After(0.6, RefreshBank) -- after the bank scan in Core.lua
     elseif event == "BANKFRAME_CLOSED" then
         if panels.BankPanel then panels.BankPanel:Hide() end
     elseif event == "MAIL_SHOW" then

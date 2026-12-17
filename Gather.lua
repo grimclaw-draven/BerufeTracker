@@ -1,13 +1,13 @@
--- BerufeTracker - Sammelgebiete: wo lohnt sich Kräuterkunde, Bergbau, Kürschnerei und Angeln für den aktuellen Skill?
+-- BerufeTracker - gathering areas: where are Herbalism, Mining, Skinning and Fishing worthwhile for the current skill?
 --
--- Daten aus GatherData.lua (Fundpunkte je Karte, häutbare Gegner, Angel-Mindestskill). Bewertung je Karte:
---   Kräuter/Erze: Summe über alle Vorkommen (Anzahl Fundpunkte x Chance auf einen Skillpunkt) je Fläche
---   Kürschnerei:  dasselbe mit den häutbaren Gegnern (Mindestskill aus der Gegnerstufe)
---   Angeln:       Chance, überhaupt etwas zu fangen (Skillpunkte hängen beim Angeln nicht vom Gebiet ab)
--- Der Skill-Bereich "von-bis" einer Karte ist der Bereich, in dem sie mindestens halb so gut ist wie an ihrem besten
--- Punkt: so sieht man, wann sich ein Wechsel lohnt. Gereiht wird nach Wert beim aktuellen Skill und Nähe.
--- Ein Klick auf ein Gebiet setzt einen Wegpunkt in die dichteste Stelle, zeigt die passenden Fundpunkte auf Welt-
--- und Minimap und einen Rundweg durch sie (BT.db.opt.gatherMap); ein zweiter Klick blendet das wieder aus.
+-- Data from GatherData.lua (spawn points per map, skinnable mobs, Fishing minimum skill). Rating per map:
+--   Herbs/ores: sum over all gathering nodes (number of spawn points x chance of a skill point) per area
+--   Skinning:   the same with the skinnable mobs (minimum skill from the mob level)
+--   Fishing:    chance to catch anything at all (Fishing skill points do not depend on the area)
+-- The skill range "from-to" of a map is the range in which it is at least half as good as at its best
+-- point: shows when switching is worthwhile. Ranked by value at the current skill and proximity.
+-- A click on an area sets a waypoint at the densest spot, shows the matching spawn points on the world
+-- map and minimap and a route through them (BT.db.opt.gatherMap); a second click hides it again.
 local _, BT = ...
 local L = BT.L
 
@@ -16,7 +16,7 @@ local function Plain(v)
     return v
 end
 
--- Chance auf einen Skillpunkt beim Sammeln (wie im Sammel-Tooltip): orange/gelb sicher, grün fallend, grau nichts
+-- Chance of a skill point when gathering (as in the gathering tooltip): orange/yellow certain, green falling, gray nothing
 local function Chance(skill, req)
     local green, gray = req + 50, req + 100
     if skill < req or skill >= gray then return 0 end
@@ -25,7 +25,7 @@ local function Chance(skill, req)
 end
 BT.GatherSkillChance = Chance
 
--- Kürschnerei (Classic): bis Stufe 10 ab Skill 1, bis 20 (Stufe-10)x10, darüber Stufe x 5
+-- Skinning (Classic): up to level 10 from skill 1, up to 20 (level-10)x10, above that level x 5
 local function SkinReq(level)
     if level <= 10 then return 1 end
     if level <= 20 then return (level - 10) * 10 end
@@ -33,7 +33,7 @@ local function SkinReq(level)
 end
 BT.SkinReq = SkinReq
 
--- Angeln: ab dem Mindestskill fängt man etwas, ab etwa +95 jedes Mal
+-- Fishing: from the minimum skill you catch something, from about +95 every time
 local function FishChance(skill, base)
     if skill < base then return 0 end
     return math.min(1, (skill - base + 5) / 100)
@@ -47,7 +47,7 @@ local function Decode(s)
     return pts
 end
 
--- Je Beruf und Karte: Liste der Vorkommen-Arten { req, count, node, points (erst bei Bedarf) }
+-- Per profession and map: list of node types { req, count, node, points (built on demand) }
 local byMap = {}
 local function MapNodes(prof)
     if byMap[prof] then return byMap[prof] end
@@ -75,7 +75,7 @@ local function MapNodes(prof)
                 kinds[#kinds + 1] = { req = node.req, count = #s / 6 + #extra, node = node, raw = s, m = m }
                 seenMaps[m] = true
             end
-            -- selbst gesammelte Stellen auf Karten, für die die Daten dieses Vorkommen nicht kennen
+            -- self-gathered spots on maps for which the data does not know this node
             for m, byName in pairs(learned) do
                 local extra = byName[node.n]
                 if extra and #extra > 0 and not seenMaps[m] then
@@ -93,7 +93,7 @@ end
 local function Points(kind)
     if not kind.points and kind.raw then
         kind.points = Decode(kind.raw)
-        -- dazu die selbst gesammelten Stellen (BT.db.learnedNodes[Karte][Vorkommen] = { {x, y}, ... })
+        -- plus the self-gathered spots (BT.db.learnedNodes[map][node] = { {x, y}, ... })
         local learned = kind.m and kind.node and BT.db and BT.db.learnedNodes
         local extra = learned and learned[kind.m] and learned[kind.m][kind.node.n]
         for _, p in ipairs(extra or {}) do kind.points[#kind.points + 1] = { p[1], p[2] } end
@@ -101,8 +101,8 @@ local function Points(kind)
     return kind.points or {}
 end
 
--- Selbst dazulernen: Beim Sammeln (Beute-Fenster eines Vorkommens) die Stelle merken, an der man steht. Welches
--- Vorkommen es ist, kommt vom zuletzt angesehenen/anvisierten Objekt (Tooltip oder Soft Target, höchstens 10 s alt).
+-- Learn by itself: when gathering (loot window of a node) remember the spot where the player stands. Which
+-- node it is comes from the last hovered/targeted object (tooltip or soft target, at most 10 s old).
 local lastNode
 function BT.NoteNodeSeen(name)
     if type(name) ~= "string" or name == "" then return end
@@ -131,7 +131,7 @@ function BT.LearnNodeHere()
     local m, x, y = BT.GatherPlayerMap()
     if not (m and x and y) or x <= 0 or y <= 0 or x >= 1 or y >= 1 then return false end
     lastNode = nil
-    -- schon bekannt (Daten oder gelernt, im Umkreis von 1 % der Karte)? Dann nichts tun
+    -- already known (data or learned, within 1 % of the map)? Then do nothing
     for _, kind in ipairs(MapNodes(found.prof)[m] or {}) do
         if kind.node == found.node then
             for _, p in ipairs(Points(kind)) do
@@ -146,7 +146,7 @@ function BT.LearnNodeHere()
     local list = byMapLearned[found.node.n] or {}
     byMapLearned[found.node.n] = list
     list[#list + 1] = { math.floor(x * 1000 + 0.5) / 1000, math.floor(y * 1000 + 0.5) / 1000 }
-    byMap[found.prof] = nil -- Vorkommen neu zusammenstellen
+    byMap[found.prof] = nil -- rebuild the nodes
     if BT.GatherRebuild then BT.GatherRebuild() end
     return true
 end
@@ -156,7 +156,7 @@ local function KindChance(_prof, kind, skill)
     return Chance(skill, kind.req)
 end
 
--- Weltkoordinaten (Yards) und Fläche einer Karte; ohne Kartenfunktionen (Tests) nichts
+-- World coordinates (yards) and area of a map; without map functions (tests) nothing
 local rectCache = {}
 local function ToWorld(m, x, y)
     if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
@@ -170,7 +170,7 @@ local function MapRect(m)
         local _, x2, y2 = ToWorld(m, 1, 1)
         r = c and x2 and { continent = c, w = math.abs(y2 - y1), h = math.abs(x2 - x1) } or nil
         if r and (r.w < 1 or r.h < 1) then r = nil end
-        rectCache[m] = r -- Fehlschläge nicht merken: später (Kartendaten geladen) erneut versuchen
+        rectCache[m] = r -- do not cache failures: try again later (map data loaded)
     end
     return r
 end
@@ -196,7 +196,7 @@ local function Value(prof, kinds, skill)
     return v
 end
 
--- Skill-Bereich, in dem die Karte mindestens halb so gut ist wie an ihrem besten Punkt
+-- Skill range in which the map is at least half as good as at its best point
 local rangeCache = {}
 local function Range(prof, m, kinds)
     local key = prof .. ":" .. m
@@ -218,10 +218,10 @@ local function Range(prof, m, kinds)
     return lo or 1, hi or 300
 end
 
--- Hauptstädte: dort steht kaum etwas zum Sammeln, die kleine Fläche ergäbe aber eine hohe Dichte
+-- Capital cities: hardly anything to gather there, but the small area would give a high density
 local CITIES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
-local MIN_COUNT = 15 -- weniger passende Fundpunkte/Tiere: kein Sammelgebiet
-local NEAR_SCALE, OTHER_CONTINENT = 3000, 30000 -- Yards (anderer Kontinent: Schiff/Zeppelin und Wege)
+local MIN_COUNT = 15 -- fewer matching spawn points/animals: not a gathering area
+local NEAR_SCALE, OTHER_CONTINENT = 3000, 30000 -- yards (other continent: ship/zeppelin and paths)
 local GATHER_PROFS = { "herbalism", "mining", "skinning", "fishing" }
 
 function BT.MapName(m)
@@ -230,7 +230,7 @@ function BT.MapName(m)
     return name or L["Karte %d"]:format(m)
 end
 
--- Die besten Gebiete für einen Beruf beim Skill skill (höchstens limit), mit Bereich, Anzahl, Entfernung.
+-- The best areas for a profession at skill skill (at most limit), with range, count, distance.
 function BT.GatherZones(prof, skill, limit)
     skill = math.max(1, skill or 1)
     local continent, px, py = PlayerWorld()
@@ -238,7 +238,7 @@ function BT.GatherZones(prof, skill, limit)
     local list, areas = {}, {}
     for m, kinds in pairs(MapNodes(prof)) do
         local value = Value(prof, kinds, skill)
-        -- nur Zonen (keine Dungeons/Städte-Unterkarten), wenn das Spiel den Kartentyp nennt
+        -- only zones (no dungeons/city submaps), if the game reports the map type
         local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
         local mapType = info and Plain(info.mapType)
         if (mapType and mapType ~= 3) or CITIES[m] then value = 0 end
@@ -264,9 +264,9 @@ function BT.GatherZones(prof, skill, limit)
             list[#list + 1] = entry
         end
     end
-    -- Dichte je Quadratkilometer (Yards grob als Meter). Fehlt die Größe einer Karte (z. B. auf einem anderen
-    -- Kontinent), zählt die mittlere Größe der bekannten Karten - nie die rohe Anzahl (sonst wären solche Karten
-    -- um ein Vielfaches besser bewertet)
+    -- Density per square kilometer (yards roughly as meters). If a map's size is missing (e.g. on another
+    -- continent), the average size of the known maps counts - never the raw count (otherwise such maps would
+    -- be rated many times better)
     table.sort(areas)
     local typical = areas[math.max(1, math.floor((#areas + 1) / 2))] or 1
     for _, entry in ipairs(list) do
@@ -274,23 +274,23 @@ function BT.GatherZones(prof, skill, limit)
         entry.area = entry.rect and entry.rect.w * entry.rect.h / 1e6 or typical
         entry.density = value / entry.area
         do
-            -- Nähe: sanft fallend (Nachbargebiet ~4,5 km = 0,4); anderer Kontinent wie 30 km Weg (≈ 0,09)
+            -- Proximity: gently falling (neighboring area ~4.5 km = 0.4); other continent like a 30 km trip (≈ 0.09)
             local near = (entry.m == here and 1) or (1 / (1 + (entry.distance or OTHER_CONTINENT) / NEAR_SCALE))
             entry.near = near
             if prof == "fishing" then
-                -- Angeln: Skillpunkte hängen nicht vom Gebiet ab. Gesucht ist das anspruchsvollste Gebiet, in dem man
-                -- noch zuverlässig fängt (bessere Fische, Fehlwürfe kosten Zeit: Chance hoch 3), dazu die Nähe;
-                -- sonst stünden immer die Startgebiete (Mindestskill -70) vorn
+                -- Fishing: skill points do not depend on the area. Wanted is the most demanding area in which you
+                -- still catch reliably (better fish, misses cost time: chance cubed), plus proximity;
+                -- otherwise the starting areas (minimum skill -70) would always be on top
                 local base = entry.kinds[1].req
                 entry.score = value ^ 3 * (1 + (base + 70) / 100) * near
             else
                 entry.score = entry.density * near
-                -- liegt der Skill außerhalb des guten Bereichs der Karte, gibt es bessere: nach hinten;
-                -- im Bereich zählt, wie lange sie noch lohnt (am Ende des Bereichs bald wechseln)
+                -- if the skill is outside the map's good range, there are better ones: move back;
+                -- within the range it counts how long it stays worthwhile (switch soon at the end of the range)
                 if skill < entry.lo or skill > entry.hi then
                     entry.score = entry.score * 0.3
                 else
-                    -- nur leicht: die sinkende Chance steckt schon im Wert (sonst doppelt gezählt)
+                    -- only slightly: the falling chance is already in the value (otherwise counted twice)
                     entry.score = entry.score * (0.7 + 0.3 * (entry.hi - skill) / math.max(1, entry.hi - entry.lo))
                 end
             end
@@ -304,7 +304,7 @@ function BT.GatherZones(prof, skill, limit)
     return list
 end
 
--- Diagnose: /berufe sammeldebug [Beruf]
+-- Diagnostics: /berufe sammeldebug [profession]
 function BT.PrintGatherDebug(arg)
     local tag = "|cffffcc00BerufeTracker:|r "
     local m, x, y = PlayerMap()
@@ -334,8 +334,8 @@ function BT.PrintGatherDebug(arg)
     end
 end
 
--- Skill-Farbe eines Vorkommens/Tiers: rot (noch nicht), orange, gelb, grün, grau (bringt nichts mehr);
--- Angeln nach Fangchance. Farbcodes wie im Berufsfenster.
+-- Skill color of a node/animal: red (not yet), orange, yellow, green, gray (no longer useful);
+-- Fishing by catch chance. Color codes as in the profession window.
 local COLOR_CODE = { red = "|cffff2020", orange = "|cffff8040", yellow = "|cffffff00", green = "|cff40bf40", gray = "|cff808080" }
 BT.SKILL_COLOR = COLOR_CODE
 local function KindColor(_prof, kind, skill)
@@ -351,9 +351,9 @@ local function KindColor(_prof, kind, skill)
 end
 BT.GatherKindColor = KindColor
 
--- Farbe eines Gebiets: Durchschnitt der sammelbaren Vorkommen/Tiere (orange 3, gelb 2, grün 1, nach Anzahl
--- gewichtet; z. B. Dunkelküste bei Kürschnerei 72: 176 orange, 203 gelb, 264 grün -> gelb); rot nur, wenn noch
--- nichts geht, grau, wenn nichts mehr etwas bringt
+-- Color of an area: average of the gatherable nodes/animals (orange 3, yellow 2, green 1, weighted by
+-- count; e.g. Darkshore at Skinning 72: 176 orange, 203 yellow, 264 green -> yellow); red only if
+-- nothing works yet, gray if nothing is useful anymore
 local COLOR_VALUE = { orange = 3, yellow = 2, green = 1 }
 function BT.ZoneColor(prof, m, skill)
     local sum, count, red = 0, 0, 0
@@ -370,7 +370,7 @@ function BT.ZoneColor(prof, m, skill)
     return (avg >= 2.5 and "orange") or (avg >= 1.5 and "yellow") or "green"
 end
 
--- Alle Sammelberufe einer Karte mit Skill-Bereich (Angeln: von = fängt etwas, bis = fängt jedes Mal)
+-- All gathering professions of a map with skill range (Fishing: from = catches something, to = catches every time)
 function BT.ZoneGatherRanges(m)
     local out = {}
     for _, prof in ipairs(GATHER_PROFS) do
@@ -388,14 +388,14 @@ function BT.ZoneGatherRanges(m)
     return out
 end
 
--- Zeile unter dem Zonennamen der Weltkarte (beim Überfahren einer Zone, auch zusammen mit Leatrix Maps)
+-- Line below the zone name of the world map (when hovering a zone, also together with Leatrix Maps)
 local function ZoneLine(m)
     local rec = BT.me and BT.db and BT.db.chars[BT.me]
     local skills = rec and rec.skills or {}
     local parts = {}
     for _, r in ipairs(BT.ZoneGatherRanges(m)) do
         local skill = skills[r.prof]
-        -- nur Berufe, die der eingeloggte Charakter gelernt hat
+        -- only professions the logged-in character has learned
         if skill and skill > 0 then
             local color = COLOR_CODE[BT.ZoneColor(r.prof, m, skill)]
             parts[#parts + 1] = color .. BT.ProfTitle(BT.PROF_BY_KEY[r.prof]) .. " " .. r.lo .. "-" .. r.hi .. "|r"
@@ -456,14 +456,14 @@ local function EnsureZoneLabel()
 end
 BT.EnsureZoneLabel = EnsureZoneLabel
 
--- Farbauswahl für Fundpunkte und Rundweg (Häkchen auf der Weltkarte): "Alle" oder einzelne Skill-Farben
+-- Color selection for spawn points and route (checkboxes on the world map): "Alle" or single skill colors
 local function ColorFilter()
     local opt = BT.db and BT.db.opt.gatherColors
-    if not opt or opt.all ~= false then return nil end -- alle
+    if not opt or opt.all ~= false then return nil end -- all
     return opt
 end
 
--- Fundpunkte eines Gebiets mit Skill-Farbe, nach der Farbauswahl gefiltert (ohne Auswahl: alle Farben)
+-- Spawn points of an area with skill color, filtered by the color selection (no selection: all colors)
 local function GatherPointsOf(prof, m, skill, filter)
     local out = {}
     local off = BT.db and BT.db.opt.gatherNodeOff
@@ -478,15 +478,15 @@ local function GatherPointsOf(prof, m, skill, filter)
     end
     return out
 end
--- für die Empfehlung: nur, was beim Skill noch etwas bringt
+-- for the recommendation: only what is still useful at the skill
 local function UsefulPoints(prof, m, skill)
     return GatherPointsOf(prof, m, skill, { orange = true, yellow = true, green = true })
 end
 BT.GatherPoints = UsefulPoints
 BT.GatherPointsOf = GatherPointsOf
 
--- Dichteste Stelle: der Punkt mit den meisten (nach Chance gewichteten) Nachbarn im Umkreis von 6 % der Karte;
--- graue/rote Punkte zählen nur wenig (sonst wären sie gleichwertig)
+-- Densest spot: the point with the most (chance-weighted) neighbors within 6 % of the map;
+-- gray/red points count only a little (otherwise they would be equal)
 local function Weight(p) return p.chance > 0 and p.chance or 0.05 end
 local function Densest(points)
     local best, bestScore = nil, -1
@@ -503,13 +503,13 @@ local function Densest(points)
 end
 BT.GatherDensest = Densest
 
--- Rundweg: nächster Nachbar ab der dichtesten Stelle, danach 2-opt (Kreuzungen auflösen) und Or-opt (einzelne
--- Punkte an eine bessere Stelle verschieben), jeweils bis sich nichts mehr verbessert. Abstände in echten
--- Verhältnissen der Karte (Breite/Höhe in Yards, sonst wäre der Weg verzerrt).
+-- Route: nearest neighbor from the densest spot, then 2-opt (resolve crossings) and Or-opt (move single
+-- points to a better place), each until nothing improves any more. Distances in the real
+-- proportions of the map (width/height in yards, otherwise the route would be distorted).
 local function Tour(points, start, aspect)
     local n = #points
     if n < 3 then return points end
-    local ax = aspect or 1 -- Breite/Höhe der Karte
+    local ax = aspect or 1 -- width/height of the map
     local X, Y = {}, {}
     local used, order = {}, {}
     local cur = 1
@@ -537,7 +537,7 @@ local function Tour(points, start, aspect)
     if n <= 900 then
         for _ = 1, 80 do
             local improved = false
-            -- 2-opt: Kante (i,i+1) und (k,k+1) tauschen, wenn kürzer
+            -- 2-opt: swap edges (i,i+1) and (k,k+1) if shorter
             for i = 1, n - 2 do
                 local a, b = order[i], order[i + 1]
                 local dab = D(a, b)
@@ -552,7 +552,7 @@ local function Tour(points, start, aspect)
                     end
                 end
             end
-            -- Or-opt: einen Punkt herausnehmen und zwischen zwei andere setzen, wenn kürzer
+            -- Or-opt: take out one point and put it between two others if shorter
             for i = 1, n do
                 local prev, p, nxt = order[(i - 2) % n + 1], order[i], order[i % n + 1]
                 local gain = D(prev, p) + D(p, nxt) - D(prev, nxt)
@@ -582,8 +582,8 @@ local function Tour(points, start, aspect)
 end
 BT.GatherTour = Tour
 
--- Aktive Sammelberufe auf der Karte (mehrere gleichzeitig möglich: Kräuterkunde, Bergbau, Kürschnerei).
--- opt.gatherProfs = { [Beruf] = true } (nil = Anzeige aus); opt.gatherMap = zuletzt angeklicktes Gebiet (Wegpunkt).
+-- Active gathering professions on the map (several at once possible: Herbalism, Mining, Skinning).
+-- opt.gatherProfs = { [profession] = true } (nil = display off); opt.gatherMap = last clicked area (waypoint).
 local OVERLAY_PROFS = { "herbalism", "mining", "skinning" }
 local function OverlayOn()
     local opt = BT.db and BT.db.opt
@@ -599,22 +599,22 @@ local function ActiveProfs()
     return out
 end
 BT.GatherActiveProfs = ActiveProfs
--- für Stellen, die nur wissen wollen, ob überhaupt etwas angezeigt wird
+-- for callers that only want to know whether anything is shown at all
 local function Current()
     return OverlayOn() and (BT.db.opt.gatherMap or {}) or nil
 end
 
--- Punkte für den Rundweg: nur, was Skillpunkte bringt (orange/gelb/grün), außer es ist nur Rot/Grau gewählt;
--- dazu ohne Ausreißer (nächster Nachbar mehr als dreimal so weit wie üblich und über 6 % der Karte) - sie bleiben
--- als Punkt sichtbar, erzwingen aber keinen langen Umweg (z. B. einzelne Inseln)
+-- Points for the route: only what gives skill points (orange/yellow/green), unless only red/gray is selected;
+-- also without outliers (nearest neighbor more than three times as far as usual and over 6 % of the map) - they remain
+-- visible as points but do not force a long detour (e.g. single islands)
 local function RoutePoints(points, aspect)
     local useful = {}
     for _, p in ipairs(points) do
         if p.color == "orange" or p.color == "yellow" or p.color == "green" then useful[#useful + 1] = p end
     end
     local base = #useful > 0 and useful or points
-    -- jede Fundstelle nur einmal: mehrere Erzarten teilen sich oft dieselbe Stelle (das Spiel würfelt das Erz aus);
-    -- doppelte Punkte machen den Weg unnötig lang und die Wegsuche langsam
+    -- each spawn point only once: several ore types often share the same spot (the game rolls the ore);
+    -- duplicate points make the route needlessly long and the route search slow
     local seen, unique = {}, {}
     for _, p in ipairs(base) do
         local key = math.floor(p[1] * 1000 + 0.5) * 1000 + math.floor(p[2] * 1000 + 0.5)
@@ -646,16 +646,16 @@ local function RoutePoints(points, aspect)
 end
 BT.GatherRoutePoints = RoutePoints
 
--- Ein einziger Rundweg durch alle Punkte (auf Wunsch keine getrennten Wege je Gruppe); als Liste, damit Zeichnen
--- und Zwischenspeicher gleich bleiben
+-- One single route through all points (on request no separate routes per group); as a list so that drawing
+-- and cache stay the same
 local function Tours(points, aspect)
     if #points < 3 then return {} end
     return { Tour(points, Densest(points), aspect) }
 end
 BT.GatherTours = Tours
 
--- Fundpunkte und Rundweg je Karte: Ist ein Sammelgebiet aktiv, zeigt jede Zonenkarte (und die Minimap der Zone, in
--- der man steht) die Punkte und den Rundweg für denselben Beruf beim aktuellen Skill, nicht nur das angeklickte Gebiet
+-- Spawn points and route per map: if a gathering area is active, every zone map (and the minimap of the zone
+-- you are in) shows the points and route for the same profession at the current skill, not only the clicked area
 local cache, cacheVersion = {}, 0
 local function LiveSkill(prof)
     local rec = BT.me and BT.db.chars[BT.me]
@@ -669,7 +669,7 @@ local function BuildFor(m, prof)
     local skill = LiveSkill(prof)
     local f = ColorFilter()
     local fkey = f and table.concat({ f.gray and "g" or "", f.green and "G" or "", f.yellow and "y" or "", f.orange and "o" or "", f.red and "r" or "" }) or "all"
-    -- abgewählte Materialien gehören zum Schlüssel (auch wenn sie ohne Rebuild geändert wurden)
+    -- deselected materials belong to the key (even if they were changed without a rebuild)
     local offNames = {}
     for name in pairs(BT.db.opt.gatherNodeOff or {}) do offNames[#offNames + 1] = name end
     table.sort(offNames)
@@ -683,15 +683,15 @@ local function BuildFor(m, prof)
         local aspect = rect and rect.w / rect.h or 1.5
         local route = RoutePoints(pts, aspect)
         c.tours = Tours(route, aspect)
-        c.tour = c.tours[1] -- größte Gruppe
+        c.tour = c.tours[1] -- largest group
     end
     cache[prof .. ":" .. m] = c
     return c
 end
 BT.GatherOverlayFor = BuildFor
 
--- Gemeinsamer Rundweg (Kräuterkunde + Bergbau zusammen, wenn beide aktiv und opt.gatherCombine nicht aus):
--- ein Weg durch die Rundweg-Punkte aller aktiven Berufe mit Weg
+-- Combined route (Herbalism + Mining together, if both are active and opt.gatherCombine is not off):
+-- one route through the route points of all active professions with a route
 local comboCache = {}
 local function CombineOn()
     local opt = BT.db and BT.db.opt
@@ -730,7 +730,7 @@ BT.GatherRebuild = function()
     if BT.RefreshGatherOverlay then BT.RefreshGatherOverlay() end
 end
 
--- Dichte Stellen eines Gebiets: die dichteste, dann die dichteste außerhalb von 12 % um die vorigen (höchstens 5)
+-- Dense spots of an area: the densest, then the densest outside 12 % around the previous ones (at most 5)
 local function Spots(points, max)
     local rest, spots = {}, {}
     for i, p in ipairs(points) do rest[i] = p end
@@ -748,8 +748,8 @@ local function Spots(points, max)
 end
 BT.GatherSpots = Spots
 
--- Klick auf ein Gebiet: Beruf auf der Karte zuschalten und die Karte des Gebiets öffnen (dort sieht man alle
--- Fundpunkte und den Rundweg; ein Wegpunkt wäre überflüssig)
+-- Click on an area: add the profession to the map and open the area's map (there you see all
+-- spawn points and the route; a waypoint would be redundant)
 function BT.ShowGatherZone(prof, zone, skill)
     local opt = BT.db.opt
     opt.gatherProfs = opt.gatherProfs or {}
@@ -761,9 +761,9 @@ function BT.ShowGatherZone(prof, zone, skill)
     if BT.RefreshGatherOverlay then BT.RefreshGatherOverlay() end
 end
 
--- Anzeige ein/aus (Rechtsklick auf Minimap-Button, Kartenknopf oder ein Sammelgebiet): die Auswahl (Berufe,
--- Materialien, Farben) bleibt erhalten, nur Punkte und Rundwege auf Welt- und Minimap werden aus- bzw. eingeblendet;
--- beim Ausblenden klappt auch das Auswahlfeld auf der Karte zu, beim Einblenden wieder auf
+-- Display on/off (right-click on minimap button, map button or a gathering area): the selection (professions,
+-- materials, colors) is kept, only points and routes on world map and minimap are hidden or shown;
+-- hiding also collapses the selection panel on the map, showing expands it again
 function BT.ToggleGatherDisplay()
     local opt = BT.db.opt
     if opt.gatherHidden then
@@ -777,7 +777,7 @@ function BT.ToggleGatherDisplay()
     if BT.RefreshUI then BT.RefreshUI() end
 end
 
--- Rechtsklick auf ein Gebiet: diesen Beruf von der Karte nehmen (ohne Beruf: Anzeige ganz aus)
+-- Right-click on an area: remove this profession from the map (without profession: display completely off)
 function BT.HideGatherZone(prof)
     local opt = BT.db.opt
     if not OverlayOn() then return end
@@ -793,13 +793,13 @@ function BT.HideGatherZone(prof)
     print("|cffffcc00BerufeTracker:|r " .. L["Sammelgebiet ausgeblendet"])
 end
 
--- Weltkarte: Punkte und Rundweg auf der Leinwand der Karte (auch mit OpenMap, dann über Weltkoordinaten)
+-- World map: points and route on the map canvas (also with OpenMap, then via world coordinates)
 local COLORS = { orange = { 1, 0.5, 0.25 }, yellow = { 1, 1, 0 }, green = { 0.25, 0.85, 0.25 }, gray = { 0.6, 0.6, 0.6 },
     red = { 1, 0.15, 0.15 } }
 
--- Auswahlfeld auf der Weltkarte (unten links, etwas höher: ganz unten liegen Koordinatenleisten anderer Addons):
--- Alle, Grau, Grün, Gelb, Orange, Rot; "Alle" graut die anderen aus
--- je Beruf eigene Linienfarbe und Form der Punkte (Kräuter Quadrat, Erz Raute, Tiere Quadrat ohne Weg)
+-- Selection panel on the world map (bottom left, a bit higher: other addons' coordinate bars sit at the very bottom):
+-- All, Gray, Green, Yellow, Orange, Red; "Alle" grays out the others
+-- per profession its own line color and point shape (herbs square, ore diamond, animals square without route)
 local PROF_STYLE = {
     herbalism = { line = { 0.55, 1, 0.55, 0.7 }, rotate = 0 },
     mining = { line = { 0.55, 0.8, 1, 0.75 }, rotate = math.pi / 4 },
@@ -813,7 +813,7 @@ local function ColorOptions()
     opt.gatherColors = opt.gatherColors or { all = true, green = true, yellow = true, orange = true }
     return opt.gatherColors
 end
--- Symbole: Berufe und Materialien (Material aus den Daten; Kräuter ohne eigenen Datensatz fest, sonst Berufssymbol)
+-- Icons: professions and materials (material from the data; herbs without own data record fixed, otherwise profession icon)
 local PROF_ICON = { herbalism = "Trade_Herbalism", mining = "Trade_Mining", skinning = "INV_Misc_Pelt_Wolf_01" }
 local NODE_ICON = { ["Grabmoos"] = "INV_Misc_Herb_07", ["Winterbiss"] = "INV_Misc_Flower_03", ["Geisterpilz"] = "INV_Mushroom_08",
     ["Bergsilbersalbei"] = "INV_Misc_Herb_MountainSilverSage", ["Eiskappe"] = "INV_Misc_Herb_IceCap",
@@ -822,7 +822,7 @@ local function IconPath(name) return "Interface\\Icons\\" .. name end
 local function NodeIcon(node, prof)
     local item = node.item and BT.ITEMS and BT.ITEMS[node.item]
     if item and item.icon then return IconPath(item.icon) end
-    -- ohne Symbol in den Daten (z. B. Golderz, Echtsilbererz): beim Spiel über die Gegenstands-ID nachfragen
+    -- no icon in the data (e.g. Gold Ore, Truesilver Ore): ask the game via the item ID
     if item and item.id then
         local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
         local ok, icon = pcall(get or function() end, item.id)
@@ -832,7 +832,7 @@ local function NodeIcon(node, prof)
     return IconPath(NODE_ICON[node.n] or PROF_ICON[prof] or "INV_Misc_QuestionMark")
 end
 BT.GatherNodeIcon = NodeIcon
--- Kurzer Name für die Auswahl: "Goldvorkommen" -> "Gold", "Kleines Thoriumvorkommen" -> "Kleines Thorium"
+-- Short name for the selection: "Goldvorkommen" -> "Gold", "Kleines Thoriumvorkommen" -> "Kleines Thorium"
 local function ShortNodeName(node)
     local name = BT.NodeName({ n = node.n, id = node.ids[1] })
     for _, suffix in ipairs({ "vorkommen", "ablagerung", " Vein", " Deposit", " Lode" }) do
@@ -845,7 +845,7 @@ local function ShortNodeName(node)
 end
 BT.GatherShortNodeName = ShortNodeName
 
--- Häkchen mit Symbol zwischen Kästchen und Name; der Name ist mitklickbar
+-- Checkbox with icon between box and name; the name is clickable too
 local function AddIcon(box, size)
     box.icon = box:CreateTexture(nil, "ARTWORK")
     box.icon:SetSize(size, size)
@@ -865,7 +865,7 @@ local function NodeBox(i)
     box:SetSize(18, 18)
     box.label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     AddIcon(box, 16)
-    -- feste Breite: zu lange Namen werden gekürzt statt in die Nachbarspalte zu laufen
+    -- fixed width: names that are too long are truncated instead of running into the neighboring column
     box.label:SetWidth(142)
     box.label:SetJustifyH("LEFT")
     if box.label.SetWordWrap then box.label:SetWordWrap(false) end
@@ -883,18 +883,18 @@ local function NodeBox(i)
 end
 
 local COLUMN, PER_COLUMN = 182, 6
-local PANEL_PROFS = { "herbalism", "mining" } -- im Auswahlfeld (Kürschnerei hat keine Fundpunkte-Liste/keinen Weg)
-local PROF_Y, NODE_Y = -26, -52 -- Abstand: Überschrift -> Berufe -> Materialien
+local PANEL_PROFS = { "herbalism", "mining" } -- in the selection panel (Skinning has no spawn point list/no route)
+local PROF_Y, NODE_Y = -26, -52 -- spacing: heading -> professions -> materials
 local function RefreshPanel()
     if not colorPanel then return end
-    -- je Sammelberuf eine eigene Spalte: oben Häkchen mit Symbol und Name, darunter seine Materialien (nur wenn
-    -- aktiv; mehr als 6 -> weitere Spalte). Berufe ohne Vorkommen auf der Karte und nicht gelernte: abgedunkelt
+    -- one column per gathering profession: at the top checkbox with icon and name, below it its materials (only when
+    -- active; more than 6 -> another column). Professions without nodes on the map and unlearned ones: dimmed
     local active = {}
     for _, prof in ipairs(ActiveProfs()) do active[prof] = true end
     local m = colorPanel.map
     local off = BT.db.opt.gatherNodeOff or {}
     local x, maxRows, used = 4, 0, 0
-    local starts = {} -- x-Anfang jeder Berufsspalte (für die Trennstriche)
+    local starts = {} -- x start of each profession column (for the separators)
     for _, prof in ipairs(OVERLAY_PROFS) do
         if prof == "skinning" then colorPanel.profBoxes[prof]:Hide() end
     end
@@ -942,20 +942,20 @@ local function RefreshPanel()
         end
     end
     for i = used + 1, #colorPanel.nodeBoxes do colorPanel.nodeBoxes[i]:Hide() end
-    -- gemeinsamer Rundweg: nur, wenn mindestens zwei Berufe mit Weg aktiv sind (Kräuterkunde + Bergbau)
+    -- combined route: only if at least two professions with a route are active (Herbalism + Mining)
     local routeProfs = 0
     for _, prof in ipairs(ActiveProfs()) do if prof ~= "skinning" then routeProfs = routeProfs + 1 end end
     local combo = colorPanel.comboBox
     combo:SetShown(routeProfs >= 2)
     combo:ClearAllPoints()
-    -- neben der Farbzeile unten (nach "Rot")
+    -- next to the color row at the bottom (after "Rot")
     combo:SetPoint("BOTTOMLEFT", colorPanel, "BOTTOMLEFT", 4 + #PANEL_ORDER * 72 + 12, 3)
     combo:SetChecked(BT.db.opt.gatherCombine ~= false)
     local bottomWidth = 4 + #PANEL_ORDER * 72 + (routeProfs >= 2 and 12 + 190 or 0)
     colorPanel:SetWidth(math.max(bottomWidth, x + 4))
     local height = -NODE_Y + 30 + maxRows * 19 + (maxRows > 0 and 4 or 0)
     colorPanel:SetHeight(height)
-    -- senkrechte Trennstriche zwischen den Berufsspalten (vom Berufs-Häkchen bis über die Farbzeile)
+    -- vertical separators between the profession columns (from the profession checkbox to above the color row)
     for i = 2, #starts do
         local line = colorPanel.separators[i - 1]
         if not line then
@@ -987,7 +987,7 @@ local function RefreshPanel()
 end
 local function EnsurePanel()
     if colorPanel or not (WorldMapFrame and WorldMapFrame.ScrollContainer) then return end
-    -- Knopf zum Ein-/Ausblenden des Felds (wie bei Questie/ATT), unten links; das Feld steht rechts daneben
+    -- button to show/hide the panel (as in Questie/ATT), bottom left; the panel sits to its right
     local button = CreateFrame("Button", "BerufeTracker_MapButton", WorldMapFrame.ScrollContainer)
     button:SetSize(30, 30)
     button:SetPoint("BOTTOMLEFT", WorldMapFrame.ScrollContainer, "BOTTOMLEFT", 8, 34)
@@ -1003,7 +1003,7 @@ local function EnsurePanel()
     if button.RegisterForClicks then button:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     button:SetScript("OnClick", function(_, mouse)
         if mouse == "RightButton" then
-            BT.ToggleGatherDisplay() -- Anzeige ein/aus, Auswahl bleibt
+            BT.ToggleGatherDisplay() -- display on/off, selection is kept
             return
         end
         BT.db.opt.gatherPanelHidden = not BT.db.opt.gatherPanelHidden or nil
@@ -1029,7 +1029,7 @@ local function EnsurePanel()
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.title:SetPoint("TOPLEFT", 6, -6)
     f.title:SetText("BerufeTracker: " .. L["Fundpunkte und Rundweg"])
-    -- Zeile "Berufe"
+    -- row "Berufe"
     f.profBoxes = {}
     f.nodeBoxes = {}
     f.separators = {}
@@ -1043,7 +1043,7 @@ local function EnsurePanel()
         box.icon:SetTexture(IconPath(PROF_ICON[prof]))
         local c = PROF_STYLE[prof].line
         box.label:SetTextColor(c[1], c[2], c[3])
-        if box.SetHitRectInsets then box:SetHitRectInsets(0, -(COLUMN - 26), 0, 0) end -- ganze Spaltenbreite klickbar
+        if box.SetHitRectInsets then box:SetHitRectInsets(0, -(COLUMN - 26), 0, 0) end -- whole column width clickable
         box:SetScript("OnClick", function(self)
             local opt = BT.db.opt
             if not opt.gatherProfs then
@@ -1067,7 +1067,7 @@ local function EnsurePanel()
     f.comboBox.label:SetTextColor(1, 0.82, 0)
     if f.comboBox.SetHitRectInsets then f.comboBox:SetHitRectInsets(0, -140, 0, 0) end
     f.comboBox:SetScript("OnClick", function(self)
-        -- Achtung Lua: "x and false or nil" ergibt immer nil; deshalb ausdrücklich
+        -- Lua pitfall: "x and false or nil" always yields nil; hence explicitly
         if self:GetChecked() then BT.db.opt.gatherCombine = nil else BT.db.opt.gatherCombine = false end
         if BT.RefreshGatherOverlay then BT.RefreshGatherOverlay() end
     end)
@@ -1080,7 +1080,7 @@ local function EnsurePanel()
         box.label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         box.label:SetPoint("LEFT", box, "RIGHT", 1, 0)
         box.label:SetText(PANEL_LABEL[key])
-        -- auch der Name ist klickbar: Klickfläche des Häkchens über die Beschriftung verlängern
+        -- the name is clickable too: extend the checkbox's hit area over the label
         if box.SetHitRectInsets then box:SetHitRectInsets(0, -48, 0, 0) end
         box:SetScript("OnClick", function(self)
             local o = ColorOptions()
@@ -1091,7 +1091,7 @@ local function EnsurePanel()
             if BT.RefreshGatherOverlay then BT.RefreshGatherOverlay() end
         end)
         f.boxes[key] = box
-        -- feste Breite je Eintrag (die Textbreite ist beim Aufbau der Karte oft noch nicht bekannt)
+        -- fixed width per entry (the text width is often not known yet while the map is built)
         x = x + 72
     end
     f:SetWidth(math.max(x + 4, 484))
@@ -1130,8 +1130,8 @@ local function DrawWorldMap()
     local shown = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
     EnsurePanel()
     if colorPanel then
-        -- Knopf auf jeder Karte mit Kräutern, Erzen oder häutbaren Tieren (auch wenn noch nichts eingeschaltet ist),
-        -- das Feld daneben, solange es nicht über den Knopf ausgeblendet wurde
+        -- button on every map with herbs, ores or skinnable animals (even if nothing is switched on yet),
+        -- the panel next to it, unless it was hidden via the button
         local here = false
         for _, prof in ipairs(OVERLAY_PROFS) do
             if MapNodes(prof)[shown] then here = true end
@@ -1160,7 +1160,7 @@ local function DrawWorldMap()
         mapLayer = CreateFrame("Frame", nil, canvas)
         mapLayer:SetAllPoints(canvas)
     end
-    -- über den Kartensymbolen anderer Addons (Questie, ATT …), die oft dieselben Kräuter/Erze zeigen
+    -- above the map icons of other addons (Questie, ATT ...), which often show the same herbs/ores
     mapLayer:SetFrameLevel(math.min(9000, canvas:GetFrameLevel() + 3000))
     for _, tex in ipairs(pinPool) do tex:Hide() end
     for _, l in ipairs(linePool) do l:Hide() end
@@ -1220,7 +1220,7 @@ local function DrawWorldMap()
     end
 end
 
--- Minimap: Punkte im Umkreis (Durchmesser in Yards je Zoomstufe wie bei HereBeDragons-Pins)
+-- Minimap: points within range (diameter in yards per zoom level as with HereBeDragons pins)
 local OUTDOOR = { [0] = 466 + 2 / 3, [1] = 400, [2] = 333 + 1 / 3, [3] = 266 + 2 / 3, [4] = 200, [5] = 133 + 1 / 3 }
 local INDOOR = { [0] = 300, [1] = 240, [2] = 180, [3] = 120, [4] = 80, [5] = 50 }
 local miniPool = {}
@@ -1241,7 +1241,7 @@ local function DrawMinimap()
             local radius = Minimap:GetWidth() / 2
             local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
             local facing = rotate and GetPlayerFacing and Plain(GetPlayerFacing()) or nil
-            local sin, cos = facing and math.sin(facing), facing and math.cos(facing) -- einmal je Bild, nicht je Punkt
+            local sin, cos = facing and math.sin(facing), facing and math.cos(facing) -- once per frame, not per point
             for _, p in ipairs(built.points) do
                 local dx = (p[1] - px) * rect.w
                 local dy = (p[2] - py) * rect.h
@@ -1294,7 +1294,7 @@ driver:SetScript("OnUpdate", function(_, delta)
     elapsed = 0
     if not Current() then
         if #miniPool > 0 and miniPool[1]:IsShown() then pcall(DrawMinimap) end
-        pcall(DrawWorldMap) -- blendet Punkte aus, pflegt Kartenknopf und Feld
+        pcall(DrawWorldMap) -- hides points, maintains map button and panel
         return
     end
     pcall(DrawWorldMap)

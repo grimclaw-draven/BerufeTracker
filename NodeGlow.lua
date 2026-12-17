@@ -1,38 +1,38 @@
--- BerufeTracker - Erze und Kräuter in der Nähe hervorheben
+-- BerufeTracker - highlight nearby ores and herbs
 --
--- Eigene Umsetzung über das "Soft Targeting" des Spiels: Das Spiel wählt laufend das nächste Objekt in der
--- Nähe als Interaktionsziel (Einheit "softinteract") und kann ihm eine Namensplakette geben. Ist dieses Objekt
--- ein Kraut oder eine Erzader aus unseren Daten, hängt an der Plakette ein Leuchten:
---   * hell in der Farbe der Art (Kraut grün, Erz orange), wenn du das Material noch brauchst oder das Sammeln
---     dir noch Skillpunkte bringt,
---   * schwach und grau, wenn nicht (oder wenn dein Skill dafür noch nicht reicht).
+-- Own implementation via the game's "Soft Targeting": the game continuously picks the nearest object nearby
+-- as interaction target (unit "softinteract") and can give it a nameplate. If this object
+-- is a herb or an ore vein from our data, a glow is attached to the nameplate:
+--   * bright in the color of the type (herb green, ore orange) if you still need the material or gathering
+--     still gives you skill points,
+--   * faint and gray otherwise (or if your skill is not high enough yet).
 --
--- Kürschnern: Leichen sind Einheiten mit geschütztem Namen/GUID. Erkannt wird über das Mauszeiger-Symbol, das das
--- Spiel für das Ziel zeigen würde (SetUnitCursorTexture: "Skin" bzw. "UnableSkin" = Skill reicht nicht).
--- Ton (opt.nodeSound, Standard aus, unabhängig vom Leuchten): leiser Hinweis, sobald ein Objekt in der Nähe ist,
--- das du sammeln kannst (Skill reicht), einmal je Objekt.
--- Standardmäßig an, sobald der eingeloggte Charakter Kräuterkunde, Bergbau oder Kürschnerei hat (opt.nodeGlow nil = automatisch,
--- true/false = vom Spieler gewählt). Weiter weg sieht kein Addon Objekte: das Spiel gibt nur das eine Soft-Target
--- im Nahbereich (ca. 15 m) preis.
--- Geänderte Spieleinstellungen werden vorher gesichert und beim Abschalten wiederhergestellt.
--- Zusammenspiel: Läuft ein Addon, das dieselben Einstellungen ändert (PÄNIK Gildentools, ForeverLootSparkles,
--- Lueur), setzt dieses Modul dieselben Werte mit, sichert und stellt aber nichts zurück (das macht das andere
--- Addon). Die Plakette wird dann am tatsächlichen Wert geprüft, weil das andere Addon sie bei Kräutern/Erzen
--- schließen kann, wenn es dort selbst nichts anzeigt. In Instanzen und im Kampf ist es aus.
+-- Skinning: corpses are units with protected name/GUID. Detected via the cursor icon the
+-- game would show for the target (SetUnitCursorTexture: "Skin" or "UnableSkin" = skill too low).
+-- Sound (opt.nodeSound, default off, independent of the glow): quiet hint as soon as an object nearby
+-- can be gathered by you (skill high enough), once per object.
+-- On by default as soon as the logged-in character has Herbalism, Mining or Skinning (opt.nodeGlow nil = automatic,
+-- true/false = chosen by the player). No addon sees objects farther away: the game only reveals the one soft target
+-- at close range (about 15 m).
+-- Changed game settings are saved beforehand and restored when switching off.
+-- Cooperation: if an addon runs that changes the same settings (PÄNIK Gildentools, ForeverLootSparkles,
+-- Lueur), this module sets the same values too, but saves and restores nothing (the other addon
+-- does that). The nameplate is then checked against the actual value, because the other addon may close it for
+-- herbs/ores if it shows nothing there itself. In instances and in combat it is off.
 local _, BT = ...
 
 local CONFLICTS = { "PaenikGildentools", "ForeverLootSparkles", "Lueur" }
 local CVARS = {
-    SoftTargetInteract = "3",            -- Interaktionsziel immer wählen
-    SoftTargetInteractRange = "40",      -- das Spiel begrenzt selbst auf die Sichtweite der Plaketten
-    SoftTargetInteractArc = "2",         -- rundherum, nicht nur vorne
-    SoftTargetInteractOnlyInRange = "0", -- auch Objekte außerhalb der Reichweite
+    SoftTargetInteract = "3",            -- always pick an interaction target
+    SoftTargetInteractRange = "40",      -- the game itself limits to the nameplate view distance
+    SoftTargetInteractArc = "2",         -- all around, not only in front
+    SoftTargetInteractOnlyInRange = "0", -- also objects out of range
 }
-local PLATE = "SoftTargetNameplateInteract" -- Plakette nur, solange ein Kraut/Erz anvisiert ist
+local PLATE = "SoftTargetNameplateInteract" -- nameplate only while a herb/ore is targeted
 local UNIT = "softinteract"
 local STAR = "Interface\\Cooldown\\star4"
 local COLORS = { herbalism = { 0.45, 1, 0.45 }, mining = { 1, 0.62, 0.25 }, skinning = { 1, 0.85, 0.6 } }
-local SOUND = 3175 -- SOUNDKIT.MAP_PING: kurzes, leises Pling
+local SOUND = 3175 -- SOUNDKIT.MAP_PING: short, quiet ping
 
 local function Plain(v)
     if v == nil or (issecretvalue and issecretvalue(v)) then return nil end
@@ -54,7 +54,7 @@ local function SetCV(name, value)
     if C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar, name, value) elseif SetCVar then pcall(SetCVar, name, value) end
 end
 
--- Läuft ein Addon, das dasselbe macht? Dann bleibt dieses Modul ganz aus.
+-- Is an addon running that does the same? Then this module stays completely off.
 function BT.NodeGlowConflict()
     local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
     if not loaded then return nil end
@@ -81,7 +81,7 @@ function BT.NodeSoundOn()
     return BT.db ~= nil and BT.db.opt.nodeSound == true
 end
 
--- An? Vom Spieler gewählt, sonst automatisch mit Kräuterkunde/Bergbau.
+-- On? Chosen by the player, otherwise automatic with Herbalism/Mining.
 function BT.NodeGlowOn()
     local opt = BT.db and BT.db.opt
     if not opt then return false end
@@ -94,9 +94,9 @@ local function Wanted()
 end
 local function Coop() return BT.NodeGlowConflict() ~= nil end
 
--- Einstellungen sichern/setzen bzw. zurücknehmen (nur außerhalb des Kampfes möglich)
+-- Save/set settings or revert them (only possible out of combat)
 local function Apply()
-    if Coop() then -- das andere Addon sichert und stellt zurück
+    if Coop() then -- the other addon saves and restores
         for name, value in pairs(CVARS) do SetCV(name, value) end
         return
     end
@@ -118,8 +118,8 @@ local function Restore()
     BT.db.opt.glowSaved = nil
 end
 
--- Leuchten: großer pulsierender Schein, zwei gegenläufig drehende Sterne, ein senkrechter Lichtstrahl, ein
--- waagerechter Blitz und funkelnde kleine Sterne, die um das Objekt kreisen
+-- Glow: large pulsing shine, two counter-rotating stars, a vertical light beam, a
+-- horizontal flash and sparkling small stars circling the object
 local SPARKS = 8
 local fx, anchor
 local function CreateEffect()
@@ -197,7 +197,7 @@ local plateOpen
 local function SetPlate(open)
     if InCombat() then return end
     if Coop() then
-        -- nur öffnen, nie schließen (das andere Addon braucht sie evtl. für seine Objekte); tatsächlichen Wert prüfen
+        -- only open, never close (the other addon may need it for its objects); check the actual value
         if open and GetCV(PLATE) ~= "1" then SetCV(PLATE, "1") end
         return
     end
@@ -206,7 +206,7 @@ local function SetPlate(open)
     SetCV(PLATE, open and "1" or "0")
 end
 
--- Was ist das Objekt aus Sicht von BerufeTracker? Art (herbalism/mining) und ob es sich lohnt.
+-- What is the object from BerufeTracker's point of view? Type (herbalism/mining) and whether it is worthwhile.
 local function Judge(name)
     local list = BT.ItemsOfNode and BT.ItemsOfNode(name)
     if not list then return nil end
@@ -217,7 +217,7 @@ local function Judge(name)
         end
     end
     if not kind then return nil end
-    -- nur, wenn der eingeloggte Charakter (er sammelt ja) diesen Sammelberuf gelernt hat
+    -- only if the logged-in character (who does the gathering) has learned this gathering profession
     local rec = BT.me and BT.db.chars[BT.me]
     local skill = rec and rec.skills and rec.skills[kind]
     if not skill or skill <= 0 then return nil end
@@ -226,12 +226,12 @@ local function Judge(name)
         local res = BT.result and BT.result[entry.key]
         if res and (res.missing or 0) > 0 then useful = true end
     end
-    if skill >= req and skill < req + 100 then useful = true end -- bringt noch Skillpunkte
-    if skill < req then useful = false end                     -- noch nicht sammelbar
+    if skill >= req and skill < req + 100 then useful = true end -- still gives skill points
+    if skill < req then useful = false end                     -- not gatherable yet
     return kind, useful, skill >= req
 end
 
--- Häutbare Leiche? Über das Mauszeiger-Symbol des Ziels (Name/GUID von Gegnern sind in WoW Forever geschützt).
+-- Skinnable corpse? Via the target's cursor icon (name/GUID of mobs are protected in WoW Forever).
 local probe, skinIDs
 local function SkinCursor(unit)
     if not SetUnitCursorTexture then return nil end
@@ -258,8 +258,8 @@ local function SkinCursor(unit)
 end
 BT.SkinCursor = SkinCursor
 
--- Häutbare Leiche: Mauszeiger "Häuten"; hat die Leiche noch Beute, zeigt das Spiel aber den Plündern-Zeiger -
--- dann über die Gegner-ID und die Beutedaten (Kürschner-Beute) und die Stufe (reicht der Skill?)
+-- Skinnable corpse: cursor "Skin"; if the corpse still has loot, the game shows the loot cursor instead -
+-- then via the mob ID and the loot data (skinning loot) and the level (is the skill high enough?)
 local function NpcOf(unit)
     local guid = Safe(UnitGUID, unit)
     return type(guid) == "string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")) or nil
@@ -278,10 +278,10 @@ local function CorpseSkin(unit, skill)
 end
 BT.CorpseSkin = CorpseSkin
 
--- Ein anderes Addon (PÄNIK: "Draußen NPCs als Interaktionsziel überspringen") pausiert die Zielsuche, sobald draußen
--- eine Einheit gewählt ist - auch eine Leiche. Ist es eine häutbare Leiche und hat der Charakter Kürschnerei, wird die
--- Suche im selben Moment wieder eingeschaltet; lebende NPCs bleiben unberührt. PÄNIK pausiert während seiner Pause
--- kein zweites Mal, es gibt also kein Hin und Her.
+-- Another addon (PÄNIK: "Draußen NPCs als Interaktionsziel überspringen") pauses target selection as soon as
+-- a unit is selected outdoors - also a corpse. If it is a skinnable corpse and the character has Skinning, the
+-- selection is switched back on at the same moment; living NPCs stay untouched. PÄNIK does not pause a second
+-- time during its pause, so there is no back and forth.
 local restoring = false
 local function KeepCorpseTarget(name, value)
     if restoring or name ~= "SoftTargetInteract" or tostring(value) ~= "0" then return end
@@ -304,21 +304,21 @@ end
 local function JudgeCorpse()
     local rec = BT.me and BT.db.chars[BT.me]
     local skill = rec and rec.skills and rec.skills.skinning
-    if not skill or skill <= 0 then return nil end -- ohne Kürschnerei keine Leichen hervorheben
+    if not skill or skill <= 0 then return nil end -- without Skinning do not highlight corpses
     if Safe(UnitIsDead, UNIT) ~= true then return nil end
     local cursor = CorpseSkin(UNIT, skill)
     if not cursor then return nil end
     return "skinning", cursor == "able", cursor == "able"
 end
 
--- Ton: einmal je Objekt, wenn es sammelbar ist; Objekt = Art + Name (GUID ist bei Leichen geschützt)
+-- Sound: once per object if it is gatherable; object = type + name (GUID is protected for corpses)
 local lastSoundKey, lastSoundAt = nil, 0
 local function MaybeSound(key)
     if not key then lastSoundKey = nil return end
     if not BT.NodeSoundOn() or key == lastSoundKey then return end
     local now = GetTime and GetTime() or 0
     lastSoundKey = key
-    if now - lastSoundAt < 1.5 then return end -- nicht mehrmals kurz hintereinander
+    if now - lastSoundAt < 1.5 then return end -- not several times in quick succession
     lastSoundAt = now
     if PlaySound then pcall(PlaySound, SOUND, "SFX") end
     BT.glowDebug.sounds = (BT.glowDebug.sounds or 0) + 1
@@ -328,9 +328,9 @@ BT.glowDebug = { checks = 0, shown = 0 }
 local function Evaluate()
     if not Wanted() or InCombat() then HideEffect() return end
     BT.glowDebug.checks = BT.glowDebug.checks + 1
-    -- das andere Addon kann seine Werte zurückgestellt haben (dort alles abgeschaltet)
-    -- "0" = das andere Addon pausiert die Zielsuche gerade (PÄNIK: "Draußen NPCs als Interaktionsziel
-    -- überspringen", trifft auch Leichen): nicht dagegen ankämpfen, sonst schalten beide ständig hin und her
+    -- the other addon may have reset its values (everything switched off there)
+    -- "0" = the other addon is currently pausing target selection (PÄNIK: "Draußen NPCs als Interaktionsziel
+    -- überspringen", also affects corpses): do not fight it, otherwise both keep toggling back and forth
     local interact = GetCV("SoftTargetInteract")
     if Coop() and interact ~= CVARS.SoftTargetInteract and interact ~= "0" then Apply() end
     local kind, useful, gatherable, name
@@ -366,8 +366,8 @@ local function Update()
     else
         if ticker then ticker:Cancel() ticker = nil end
         HideEffect()
-        -- bei einem anderen Glitzer-Addon gar nichts anfassen (es verwaltet dieselben Einstellungen);
-        -- sonst die eigenen gesicherten Werte zurückgeben
+        -- with another sparkle addon touch nothing at all (it manages the same settings);
+        -- otherwise restore our own saved values
         if not BT.NodeGlowConflict() then Restore() end
         plateOpen = nil
     end
@@ -382,7 +382,7 @@ end
 function BT.SetNodeSound(on)
     BT.db.opt.nodeSound = on and true or nil
     Update()
-    if on and PlaySound then pcall(PlaySound, SOUND, "SFX") end -- zum Probehören
+    if on and PlaySound then pcall(PlaySound, SOUND, "SFX") end -- for a test listen
 end
 
 local events = CreateFrame("Frame")
@@ -401,10 +401,10 @@ events:SetScript("OnEvent", function(_, event)
         plateOpen = nil
         if pending then Update() end
     elseif event == "SKILL_LINES_CHANGED" then
-        -- neu gelernter Sammelberuf schaltet das Leuchten automatisch an (Skills liest Core.lua zuerst ein)
+        -- a newly learned gathering profession switches the glow on automatically (Core.lua reads skills first)
         if C_Timer and C_Timer.After then C_Timer.After(1, function() if (ticker ~= nil) ~= Wanted() then Update() end end) end
     elseif event == "PLAYER_LOGIN" then
-        -- Kontoeinstellungen können nach dem Login nachgeladen werden: kurz danach erneut setzen
+        -- account settings may be loaded after login: set again shortly afterwards
         if C_Timer and C_Timer.After then
             C_Timer.After(2, Update)
             C_Timer.After(8, Update)
@@ -414,7 +414,7 @@ events:SetScript("OnEvent", function(_, event)
     end
 end)
 
--- Diagnose: /berufe glitzern debug
+-- Diagnostics: /berufe glitzern debug
 function BT.PrintNodeGlowDebug()
     local tag = "|cffffcc00BerufeTracker:|r "
     print(tag .. "Erze/Kräuter hervorheben: " .. tostring(BT.NodeGlowOn()) .. " (Einstellung " .. tostring(BT.db.opt.nodeGlow)
@@ -423,7 +423,7 @@ function BT.PrintNodeGlowDebug()
     print(tag .. "Ton: " .. tostring(BT.NodeSoundOn()) .. ", gespielt: " .. (BT.glowDebug.sounds or 0)
         .. ", Leichen-Pause aufgehoben: " .. (BT.glowDebug.kept or 0)
         .. ", Häuten-Symbol am Ziel: " .. tostring(SkinCursor(UNIT)))
-    -- was das Spiel über das aktuelle Ziel verrät (für Leichen, die nicht erkannt werden)
+    -- what the game reveals about the current target (for corpses that are not recognized)
     local raw = "-"
     if probe then
         local tex = probe:GetTexture()

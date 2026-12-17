@@ -1,12 +1,12 @@
--- BerufeTracker - Herstellen per Klick
+-- BerufeTracker - craft by click
 --
--- Klick auf einen Routen-Schritt oder ein herstellbares Material:
---   * Rezept gelernt (eingeloggter Charakter): Berufsfenster öffnen, Rezept auswählen, Menge eintragen (höchstens so
---     viele, wie gerade herstellbar sind; mindestens 1)
---   * Rezept fehlt: Wegpunkt zum nächsten Händler des Rezept-Items (BT.RECIPE_VENDORS aus RecipeVendors.lua) bzw. zum
---     Lehrer des passenden Rangs; jeder weitere Klick zum nächsten
--- Alles abgesichert: Das Berufsfenster gehört zu einem bei Bedarf geladenen Blizzard-Addon und unterscheidet sich je
--- Spielversion; was fehlt, wird übersprungen.
+-- Click on a route step or a craftable material:
+--   * Recipe learned (logged-in character): open the profession window, select the recipe, enter the amount (at most
+--     as many as can be crafted right now; at least 1)
+--   * Recipe missing: waypoint to the nearest vendor of the recipe item (BT.RECIPE_VENDORS from RecipeVendors.lua) or to
+--     the trainer of the matching rank; each further click to the next one
+-- Everything guarded: the profession window belongs to a load-on-demand Blizzard addon and differs between game
+-- versions; whatever is missing is skipped.
 local _, BT = ...
 local L = BT.L
 
@@ -18,7 +18,7 @@ end
 local SKILL_LINE = {}
 for id, key in pairs(BT.SKILL_LINES or {}) do SKILL_LINE[key] = id end
 
--- Vorlage (BT.RECIPE_TEMPLATES) zu einem Routen-Schritt oder einem Material finden
+-- Find the template (BT.RECIPE_TEMPLATES) for a route step or a material
 local function TemplateFor(profKey, step, itemKey)
     local itemID = itemKey and BT.ITEMS[itemKey] and BT.ITEMS[itemKey].id
     local stepItem
@@ -54,12 +54,12 @@ local function KnownByMe(tpl)
     return false
 end
 
--- Berufsfenster: Rezept auswählen und Menge eintragen. Ein frisch geöffnetes Fenster baut seine Rezeptliste erst
--- danach fertig auf und setzt die Auswahl dabei zurück (im Spiel: erst der zweite Klick wählte aus). Deshalb wird
--- nachgewählt, bis die Auswahl mehrmals hintereinander stimmt (oder ohne Prüfmöglichkeit 1,5 s lang).
+-- Profession window: select the recipe and enter the amount. A freshly opened window finishes building its recipe list
+-- only afterwards and resets the selection while doing so (in game: only the second click selected). Therefore the
+-- selection is repeated until it is correct several times in a row (or, without a way to check, for 1.5 s).
 local pending, ticker
 
--- welches Rezept ist im Berufsfenster gerade ausgewählt? (nil, wenn das Fenster es nicht verrät)
+-- which recipe is currently selected in the profession window? (nil if the window does not tell)
 local function SelectedRecipeID(page)
     local form = type(page.SchematicForm) == "table" and page.SchematicForm
     if form and type(form.GetRecipeInfo) == "function" then
@@ -101,7 +101,7 @@ local function TrySelect()
     if not page then return false end
     local current = SelectedRecipeID(page)
     if current ~= nil and current == pending.spell then
-        -- Auswahl stimmt: Menge eintragen; fertig, wenn sie mehrmals hintereinander stimmt
+        -- Selection correct: enter the amount; done once it is correct several times in a row
         local count = SetAmount(page, info)
         pending.stable = (pending.stable or 0) + 1
         if pending.stable >= 3 then
@@ -119,7 +119,7 @@ local function TrySelect()
     if not selected then return false end
     local count = SetAmount(page, info)
     pending.firstAt = pending.firstAt or now
-    -- verrät das Fenster die Auswahl nicht, einfach 1,5 s lang nachwählen
+    -- if the window does not reveal the selection, simply keep reselecting for 1.5 s
     if current == nil and now - pending.firstAt >= 1.5 then
         BT.craftDebug = { spell = pending.spell, count = count, verified = false }
         pending = nil
@@ -128,7 +128,7 @@ local function TrySelect()
     return false
 end
 
-BT.CraftTick = function() return TrySelect() end -- für Tests
+BT.CraftTick = function() return TrySelect() end -- for tests
 
 local function OpenProfession(profKey)
     local line = SKILL_LINE[profKey]
@@ -161,7 +161,7 @@ function BT.OpenCraft(profKey, spell, count)
     return true
 end
 
--- Rang, dessen Lehrer ein Rezept ab Skill `skill` beibringt
+-- Rank whose trainer teaches a recipe from skill `skill`
 local function RankFor(profKey, skill)
     local ranks = BT.TRAINERS and BT.TRAINERS[profKey]
     if not ranks then return nil end
@@ -171,8 +171,8 @@ local function RankFor(profKey, skill)
     return ranks[1]
 end
 
--- Chance auf einen Skillpunkt beim Herstellen (Classic): unter Lernbar nicht möglich (nil), bis gelb sicher,
--- von gelb bis grau fallend (grau - Skill) / (grau - gelb), ab grau 0. Felder der Vorlage: l lernbar, y gelb, g grau.
+-- Chance of a skill point when crafting (Classic): below learnable not possible (nil), certain up to yellow,
+-- falling from yellow to gray (gray - skill) / (gray - yellow), 0 from gray. Template fields: l learnable, y yellow, g gray.
 function BT.CraftChance(tpl, skill)
     if not (tpl and tpl.y and tpl.g and skill) then return nil end
     if tpl.l and skill < tpl.l then return nil end
@@ -181,7 +181,7 @@ function BT.CraftChance(tpl, skill)
     return (tpl.g - skill) / (tpl.g - tpl.y)
 end
 
--- Zeile für Tooltips: "Schneiderei (91): jetzt ca. 67 % Chance auf einen Skillpunkt" in Skill-Farbe
+-- Tooltip line: "Schneiderei (91): jetzt ca. 67 % Chance auf einen Skillpunkt" in skill color
 function BT.CraftChanceLine(tip, tpl, prof)
     local rec = BT.me and BT.db.chars[BT.me]
     local skill = rec and rec.skills and rec.skills[prof]
@@ -201,7 +201,7 @@ function BT.CraftChanceLine(tip, tpl, prof)
     return true
 end
 
--- Hauptfunktion für Klicks: herstellen oder zum Rezept führen. Gibt true zurück, wenn etwas passiert ist.
+-- Main function for clicks: craft or lead to the recipe. Returns true if something happened.
 function BT.CraftOrFindRecipe(profKey, step, itemKey, count)
     local tpl, prof = TemplateFor(profKey, step, itemKey)
     if not tpl then return false end
@@ -223,7 +223,7 @@ function BT.CraftOrFindRecipe(profKey, step, itemKey, count)
             BT.CycleWaypoint("recipe:" .. tpl.rc.id, list, L["Rezept kaufen: %s"]:format(name), L["Händler %d von %d"])
             return true
         end
-        -- keine Händler (oder nur bei der anderen Fraktion): Questgeber, dann droppende Gegner
+        -- no vendors (or only for the other faction): quest givers, then dropping enemies
         local givers = {}
         for _, quest in ipairs(BT.RECIPE_QUESTS and BT.RECIPE_QUESTS[tpl.rc.id] or {}) do
             if quest.g then givers[#givers + 1] = quest.g end

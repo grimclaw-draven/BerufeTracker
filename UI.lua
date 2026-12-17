@@ -1,15 +1,15 @@
--- BerufeTracker: Fenster mit den Tabs Route, Materialien und Charaktere.
+-- BerufeTracker: window with the tabs Route, Materials and Characters.
 local _, BT = ...
 local L = BT.L
 
 local WIDTH, ROW_HEIGHT, MATERIALS, ROUTE, CHARS, SETTINGS = 700, 22, 1, 2, 3, 4
 local MIN_WIDTH, MIN_HEIGHT, CONTENT_TOP, CONTENT_BOTTOM = 700, 360, 84, 32
-local SETTINGS_HEIGHT = 504 -- Tab Einstellungen passt ganz hinein
+local SETTINGS_HEIGHT = 504 -- the Settings tab fits completely
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local tab, window = ROUTE, nil
 local rows = {}
 local INTERMEDIATES = "Zwischenprodukte (herstellen)"
--- Aufgeklappte Berufe je Charakter, gespeichert; ohne Eintrag gilt: offen = Beruf des aktiven Charakters.
+-- Expanded professions per character, saved; without an entry: open = profession of the active character.
 local expanded = setmetatable({}, {
     __index = function(_, key)
         local all = BT.db and BT.db.opt.expanded
@@ -29,7 +29,7 @@ local function IsExpanded(profKey)
     return BT.IsCurrentProf(profKey)
 end
 
-local MENU_PAD = 12 -- Abstand innerhalb des Spiel-Rahmens
+local MENU_PAD = 12 -- padding inside the game frame
 
 local function ShowMenu(anchor, options, width, selected, onPick)
     local menu = window.filterMenu
@@ -49,7 +49,7 @@ local function ShowMenu(anchor, options, width, selected, onPick)
             button:SetPoint("TOPLEFT", MENU_PAD, -MENU_PAD - (index - 1) * 20)
             button:SetPoint("RIGHT", -MENU_PAD, 0)
             button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-            -- jede zweite Zeile leicht abgesetzt, die gewählte golden hinterlegt
+            -- every second row slightly offset, the selected one with a gold background
             button.stripe = button:CreateTexture(nil, "BACKGROUND")
             button.stripe:SetAllPoints()
             button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -73,7 +73,7 @@ local function ShowMenu(anchor, options, width, selected, onPick)
         button:Show()
     end
     for index = #options + 1, #menu.buttons do menu.buttons[index]:Hide() end
-    -- so breit wie der längste Eintrag, damit nichts umbricht oder überlappt
+    -- as wide as the longest entry so nothing wraps or overlaps
     local widest = width
     for index = 1, #options do
         local w = menu.buttons[index].label:GetStringWidth()
@@ -84,7 +84,7 @@ local function ShowMenu(anchor, options, width, selected, onPick)
     menu:Show()
 end
 
--- Knopftext bleibt im Knopf: links/rechts begrenzt, zu langer Text wird mit "..." gekürzt.
+-- Button text stays inside the button: limited left/right, too long text is truncated with "...".
 local function FitButtonText(button, font)
     local text = button:GetFontString()
     if not text then return end
@@ -95,7 +95,7 @@ local function FitButtonText(button, font)
     text:SetWordWrap(false)
 end
 
--- Auswahlknopf: immer so hell wie beim Überfahren (rot, Schrift gold), beim Überfahren Schrift weiß
+-- Dropdown button: always as bright as on hover (red, gold text), white text on hover
 local function StyleDropdown(button, small)
     button:SetNormalFontObject(small and "GameFontNormalSmall" or "GameFontNormal")
     button:SetHighlightFontObject(small and "GameFontHighlightSmall" or "GameFontHighlight")
@@ -133,7 +133,7 @@ local function OpenAllGuidesMenu(button)
     local costs = BT.GuideCosts and BT.GuideCosts() or {}
     for _, guide in ipairs(BT.ALL_GUIDES) do
         local cost, notes = costs[guide.key], {}
-        -- Wo endet der Guide? Über alle Herstellungsberufe, die ihn haben.
+        -- Where does the guide end? Across all crafting professions that have it.
         local lowest, highest, lump = nil, nil, false
         for _, prof in ipairs(BT.PROFS) do
             if not prof.gather then
@@ -159,7 +159,7 @@ local function OpenAllGuidesMenu(button)
     ShowMenu(button, options, 380, selected, BT.SetAllGuides)
 end
 
--- Ganzzahlige Anteile je Beruf, die in der Summe genau den Bedarf ergeben.
+-- Integer shares per profession that add up exactly to the demand.
 local function ProfessionShares(res)
     local list, assigned = {}, 0
     for key, amount in pairs(res.byProf) do
@@ -191,8 +191,8 @@ local function Ago(ts)
     return L["vor %d Tagen"]:format(math.floor(sec / 86400))
 end
 
-local AddSourceLines -- weiter unten, braucht NpcLine
-local AddNeedLines -- weiter unten, gleiche Darstellung wie im Item-Tooltip des Spiels
+local AddSourceLines -- further down, needs NpcLine
+local AddNeedLines -- further down, same display as in the game's item tooltip
 
 local function ItemTooltip(row)
     local key, res = row.entry.key, BT.result[row.entry.key]
@@ -240,8 +240,8 @@ local function ItemTooltip(row)
     GameTooltip:Show()
 end
 
--- Umschalt+Klick auf ein Material wie im Inventar: offene Chatzeile -> Link einfügen, offenes Auktionshaus ->
--- Name ins Suchfeld und suchen, sonst wie das Spiel (HandleModifiedItemClick). Alles abgesichert.
+-- Shift+click on a material like in the inventory: open chat line -> insert link, open auction house ->
+-- name into the search box and search, otherwise like the game (HandleModifiedItemClick). Everything guarded.
 function BT.ItemShiftClick(key)
     local item = BT.ITEMS[key]
     local id = item and item.id
@@ -265,7 +265,7 @@ function BT.ItemShiftClick(key)
             return true
         end
     end
-    if BrowseName and BrowseName.IsVisible and BrowseName:IsVisible() then -- altes Auktionshaus
+    if BrowseName and BrowseName.IsVisible and BrowseName:IsVisible() then -- old auction house
         BrowseName:SetText(name)
         if AuctionFrameBrowse_Search then pcall(AuctionFrameBrowse_Search) end
         return true
@@ -300,11 +300,11 @@ local function StepTooltip(row)
     if not step.lump then
         local total = BT.RemainingCrafts(step, step.f)
         GameTooltip:AddDoubleLine(L["Noch offen"], L["%s von %s"]:format(BT.Format(BT.StepRemaining(step, prof)), BT.Format(total)), 1, 0.82, 0, 1, 1, 1)
-        -- nur eigene Rezept-Schritte rechnen nach Chance; fremde Guides haben ihre Mengen selbst eingerechnet
+        -- only own recipe steps are computed by chance; other guides have already included their amounts
         if step.y then GameTooltip:AddLine(L["Voraussichtlich nach Chance auf einen Skillpunkt"], 0.7, 0.7, 0.7) end
     end
     if step.costMat then
-        -- Guide "Günstigster Weg": Kosten ab dem aktuellen Skill
+        -- Guide "cheapest path": costs from the current skill
         GameTooltip:AddLine(" ")
         GameTooltip:AddDoubleLine(L["Materialkosten offen"], BT.Money(step.costMat) .. (step.estimated and (" " .. L["(geschätzt)"]) or ""), 1, 0.82, 0, 1, 1, 1)
         local how = ({ trainer = L["Lehrer"], ["trainer?"] = L["Lehrer, Preis unbekannt"], ah = L["Auktionshaus"], vendor = L["Händler"],
@@ -344,7 +344,7 @@ local function ZoneName(mapID)
     return info and info.name or L["Karte %d"]:format(mapID)
 end
 
--- Händler eines Materials, nächster zuerst, nur die eigene Fraktion.
+-- Vendors of a material, nearest first, own faction only.
 local function ItemVendors(key)
     local source = BT.SOURCES and BT.SOURCES[key]
     if not source or not source.v then return {} end
@@ -353,9 +353,9 @@ local function ItemVendors(key)
     return BT.NearestNpcs({ npcs = npcs })
 end
 
--- Wo es das Material gibt: Hinweis, Vorkommen, Beute, nächste Händler.
+-- Where to get the material: hint, nodes, loot, nearest vendors.
 AddSourceLines = function(key)
-    if BT.RECIPES[key] then return end -- Zwischenprodukte: steht schon unter "herstellen"
+    if BT.RECIPES[key] then return end -- Intermediate products: already listed under "craft"
     local source = BT.SOURCES and BT.SOURCES[key] or {}
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L["Bezug:"], 1, 0.82, 0)
@@ -424,11 +424,11 @@ local function CreateRow()
         BT.Update()
     end)
 
-    -- farbiger Hintergrund eines Blocks (Tab Charaktere: Fraktion)
+    -- colored background of a block (Characters tab: faction)
     row.tint = row:CreateTexture(nil, "BACKGROUND", nil, -8)
     row.tint:SetAllPoints()
     row.tint:Hide()
-    -- Fraktionsbanner/Gildensymbol rechts unter der Kopfzeile, über den folgenden Zeilen
+    -- faction banner/guild emblem on the right below the header row, above the following rows
     row.badgeFrame = CreateFrame("Frame", nil, row)
     row.badgeFrame:SetSize(30, 30)
     row.badgeFrame:SetFrameLevel(row:GetFrameLevel() + 5)
@@ -459,7 +459,7 @@ local function CreateRow()
 
     row.barBg = row:CreateTexture(nil, "BACKGROUND")
     row.barBg:SetSize(130, 12)
-    row.barBg:SetPoint("RIGHT", -206, 0) -- Platz für fünfstelliges Gold mit Silber und Kupfer
+    row.barBg:SetPoint("RIGHT", -206, 0) -- room for five-digit gold with silver and copper
     row.barBg:SetColorTexture(0.15, 0.15, 0.15, 0.9)
     row.barFill = row:CreateTexture(nil, "BORDER")
     row.barFill:SetHeight(12)
@@ -469,7 +469,7 @@ local function CreateRow()
     row.count:SetPoint("CENTER", row.barBg, "CENTER", 0, 0)
 
     row.cost = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.cost:SetPoint("RIGHT", -80, 0) -- rechts davon "123× bauen"
+    row.cost:SetPoint("RIGHT", -80, 0) -- to the right of it "123x craft"
     row.cost:SetJustifyH("RIGHT")
 
     row.actionButton = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
@@ -509,7 +509,7 @@ local function CreateRow()
             end
             return
         end
-        -- Lehrer und Materialien: Wegpunkt zum nächsten Lehrer/Händler, jeder weitere Klick zum nächsten
+        -- Trainers and materials: waypoint to the nearest trainer/vendor, each further click to the next one
         if self.entry.kind == "trainer" then
             BT.CycleWaypoint("trainer:" .. self.entry.note, self.entry.nearest, self.entry.note, L["Lehrer %d von %d"])
             BT.RefreshUI()
@@ -523,7 +523,7 @@ local function CreateRow()
             if BT.CraftOrFindRecipe(prof, step, nil, BT.StepRemaining(step, prof)) then return end
         end
         if self.entry.kind == "item" and BT.RECIPES[self.entry.key] and BT.CraftOrFindRecipe and not IsControlKeyDown() then
-            -- herstellbares Zwischenprodukt: Berufsfenster mit der fehlenden Menge (Strg+Klick: Händler wie bisher)
+            -- craftable intermediate product: profession window with the missing amount (Ctrl+click: vendor as before)
             local res = BT.result and BT.result[self.entry.key]
             local count = res and (res.crafts or res.missing) or 1
             if BT.CraftOrFindRecipe(nil, nil, self.entry.key, count) then return end
@@ -548,8 +548,8 @@ local function CreateRow()
     return row
 end
 
--- Einrückung: Kinder stehen um so viel weiter rechts wie ihr Eltern-Eintrag gegenüber dessen Überschrift
--- (Abschnitt "[-]" bei 6, Beruf "[-]" bei 26 -> Inhalt des Berufs bei 46); der Strich steht mittig unter "[-]".
+-- Indentation: children sit as far to the right of their parent entry as the parent sits relative to its heading
+-- (section "[-]" at 6, profession "[-]" at 26 -> profession content at 46); the line is centered below "[-]".
 local INDENT, PROF_X = 20, 26
 local toggleWidth
 local function ToggleCenter(row)
@@ -571,12 +571,12 @@ local function ConfigureRow(row, entry)
     local isItem = entry.kind == "item"
     row.check:SetShown(entry.onToggle ~= nil)
     row.check:SetChecked(entry.checked)
-    -- Infozeilen nur mit eigenem Klick oder Tooltip (z. B. Sammelgebiete) nehmen die Maus an
+    -- info rows only accept the mouse with their own click or tooltip (e.g. gathering zones)
     row:EnableMouse((entry.kind ~= "gap" and entry.kind ~= "divider" and entry.kind ~= "info" and entry.kind ~= "action")
         or (entry.kind == "info" and (entry.onClick ~= nil or entry.tooltip ~= nil)))
     row.actionButton:SetShown(entry.kind == "action")
     if entry.actionText then row.actionButton:SetText(entry.actionText) end
-    -- senkrechter Strich: durch alles, was zu einem Beruf gehört, und vom "[-]" des Berufs abwärts
+    -- vertical line: through everything that belongs to a profession, and from the profession's "[-]" downwards
     row.guide:SetShown(entry.child or entry.hasChildren or entry.kind == "step" or entry.kind == "trainer")
     row.line:SetShown(entry.kind == "divider")
     if entry.tint then row.tint:SetColorTexture(unpack(entry.tint)) end
@@ -602,8 +602,8 @@ local function ConfigureRow(row, entry)
         or ((entry.onToggle or entry.kind == "prof" or entry.kind == "info" or entry.kind == "step" or entry.kind == "trainer") and PROF_X) or 6
     row.text:SetPoint("LEFT", left, 0)
     row.icon:ClearAllPoints()
-    row.icon:SetPoint("LEFT", 6 + INDENT, 0) -- Materialien unter ihrer Kategorie eingerückt
-    -- senkrechter Strich der Route mittig unter dem "[-]" des Berufs
+    row.icon:SetPoint("LEFT", 6 + INDENT, 0) -- materials indented below their category
+    -- vertical line of the route centered below the profession's "[-]"
     local lineX = ((entry.child or entry.hasChildren) and PROF_X or 6) + ToggleCenter(row) - 1
     row.guide:ClearAllPoints()
     row.guide:SetPoint("TOPLEFT", lineX, entry.hasChildren and -((entry.height or ROW_HEIGHT) / 2 + 7) or 0)
@@ -714,7 +714,7 @@ local function BuildMaterials(list)
     local search = (window.search:GetText() or ""):lower()
     local onlyMissing = BT.db.opt.onlyMissing
     AddCollapseAll(list)
-    -- Kategorien alphabetisch, die Zwischenprodukte reihen sich mit ein
+    -- categories alphabetically, intermediate products are sorted in as well
     local categories = { { index = 0, title = INTERMEDIATES } }
     for index, title in ipairs(BT.CATS) do categories[#categories + 1] = { index = index, title = title } end
     table.sort(categories, function(a, b) return BT.Before(L[a.title], L[b.title]) end)
@@ -750,7 +750,7 @@ local function TrainerEntry(prof, rank, current)
     local how = rank.how and (L[rank.how] .. ": ") or ""
     local text
     if learned and not current then
-        -- abgeschlossen: Lehrer trotzdem nennen, die ganze Zeile grau
+        -- completed: still name the trainer, the whole row gray
         local target = L["kein Lehrer für deine Fraktion"]
         if nearest[1] then
             local name, place, distance = NpcLine(nearest[1])
@@ -771,7 +771,7 @@ local function TrainerEntry(prof, rank, current)
     return { kind = "trainer", rank = rank, nearest = nearest, text = text, right = right, learned = learned, note = note }
 end
 
--- Sammelgebiet in der Route: Name, Skill-Bereich, Fundpunkte bzw. Gegnerstufen, Entfernung; Klick zeigt es auf der Karte
+-- Gathering zone in the route: name, skill range, node points or mob levels, distance; click shows it on the map
 local function GatherZoneEntry(prof, zone, skill)
     local key = prof.key
     local sel = BT.db.opt.gatherMap
@@ -803,7 +803,7 @@ local function GatherZoneEntry(prof, zone, skill)
             GameTooltip:AddLine(L["Ab Skill %d fängt man hier etwas, ab %d jedes Mal (Classic-Werte)."]:format(math.max(1, zone.kinds[1].req), math.max(1, zone.kinds[1].req + 95)), 0.8, 0.8, 0.8, true)
         else
             GameTooltip:AddLine(L["Gut zum Leveln von Skill %d bis %d."]:format(zone.lo, zone.hi), 0.8, 0.8, 0.8, true)
-            -- je Tier/Vorkommen: Name (Stufe) in der Skill-Farbe, rechts Chance auf einen Skillpunkt und Anzahl
+            -- per beast/node: name (level) in the skill color, on the right chance of a skill point and count
             GameTooltip:AddLine(L["Rechts: Chance auf einen Skillpunkt, Anzahl auf der Karte"], 0.6, 0.6, 0.6, true)
             GameTooltip:AddLine(" ")
             local lines = {}
@@ -841,12 +841,12 @@ local function GatherZoneEntry(prof, zone, skill)
     end
     return { kind = "info", height = 16, text = text, tooltip = Tooltip,
         onClick = function() BT.ShowGatherZone(key, zone, skill) end,
-        onRightClick = function() BT.ToggleGatherDisplay() end } -- Rechtsklick: Anzeige ein/aus, Auswahl bleibt
+        onRightClick = function() BT.ToggleGatherDisplay() end } -- right click: display on/off, selection is kept
 end
 
 local function AddProfession(list, prof, onlyMissing, trainerOnly)
     if trainerOnly then
-        -- noch nicht gelernt: nur sagen, wo man ihn lernt
+        -- not learned yet: only say where to learn it
         list[#list + 1] = { kind = "prof", text = "|cffffd100" .. BT.ProfTitle(prof) .. "|r  |cff999999" .. L["noch nicht gelernt"] .. "|r", right = "" }
         local first = BT.TRAINERS[prof.key] and BT.TRAINERS[prof.key][1]
         if first then list[#list + 1] = TrainerEntry(prof, first, false) end
@@ -887,7 +887,7 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
     if guide.lump then
         list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Nur Einkaufsliste, keine einzelnen Rezepte"] .. "|r" }
     end
-    -- Herstellzeit und Kosten ab jetzt bei jedem Guide (fremde Guides mit ihren eigenen Zahlen, nur angezeigt)
+    -- Crafting time and costs from now on for each guide (other guides with their own numbers, display only)
     local plan = guide.cheapest and guide.plan
     local seconds = BT.GuideSeconds and BT.GuideSeconds(guide, prof)
     if seconds and seconds > 0 then
@@ -898,7 +898,7 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
         local entry = BT.GuideCosts()[guide.key]
         cost = entry and entry.prof[prof.key] and entry.prof[prof.key].cost
     end
-    if cost and (cost > 0 or (seconds or 0) > 0) then -- fertige Berufe ohne Zeile
+    if cost and (cost > 0 or (seconds or 0) > 0) then -- finished professions without a row
         list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Kosten ab jetzt ca. %s (vorhandene Materialien gratis)"]:format(BT.Money(cost)) .. "|r" }
     end
     if plan and plan.estimated then
@@ -909,7 +909,7 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
     end
     if prof.gather then
         list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Ab Skill %d nur noch durchs Sammeln, ohne Materialbedarf"]:format(prof.steps[#prof.steps].t) .. "|r" }
-        -- die besten Sammelgebiete für den aktuellen Skill (Gather.lua)
+        -- the best gathering zones for the current skill (Gather.lua)
         local gatherSkill = math.max(1, BT.Skill(prof.key) or 1)
         local zones = BT.GatherZones and BT.GatherZones(prof.key, gatherSkill, 4) or {}
         if #zones > 0 then
@@ -918,14 +918,14 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
         end
     end
     local ranks = BT.TRAINERS[prof.key]
-    -- aktueller Rang = höchster gelernter; bleibt auch bei "Nur Offenes" sichtbar
+    -- current rank = highest learned; stays visible with "Nur Offenes" too
     local currentRank
     for index, rank in ipairs(ranks or {}) do
         if BT.RankLearned(prof.key, rank) then currentRank = index end
     end
     local nextRank = 1
     local function AddRanksBefore(limit)
-        -- ein Rang erscheint vor dem ersten Schritt, der über seine Untergrenze hinausgeht (Lehrling ganz oben)
+        -- a rank appears before the first step that goes beyond its lower limit (Apprentice at the very top)
         local function Bound(rank) return (rank.from or 1) <= 1 and 0 or rank.from end
         while ranks and ranks[nextRank] and (not limit or limit > Bound(ranks[nextRank])) do
             local entry = TrainerEntry(prof, ranks[nextRank], nextRank == currentRank)
@@ -952,17 +952,17 @@ local function AddGroup(list, profs, onlyMissing, trainerOnly)
         list.detailFrom = nil
         local head = #list + 1
         AddProfession(list, prof, onlyMissing, trainerOnly)
-        -- alles unter der Berufszeile gehört zum Beruf und wird eingerückt
+        -- everything below the profession row belongs to the profession and is indented
         for row = head + 1, #list do list[row].child = true end
-        if #list > head then list[head].hasChildren = true end -- Strich beginnt unter dem "[-]" des Berufs
-        -- aufgeklappte Zeilen markieren: sie zählen nicht zur Mindesthöhe des Fensters
+        if #list > head then list[head].hasChildren = true end -- line starts below the profession's "[-]"
+        -- mark expanded rows: they do not count towards the window's minimum height
         if list.detailFrom then
             for row = list.detailFrom, #list do list[row].detail = true end
         end
     end
 end
 
--- Klappt alle Berufe einer Sektion gemeinsam ein oder aus.
+-- Collapses or expands all professions of a section together.
 local function SectionHead(title, profs)
     local anyOpen = false
     for _, prof in ipairs(profs) do
@@ -977,7 +977,7 @@ local function SectionHead(title, profs)
     }
 end
 
-local SECONDARY = { ["first-aid"] = true, cooking = true, fishing = true } -- Nebenberufe
+local SECONDARY = { ["first-aid"] = true, cooking = true, fishing = true } -- secondary professions
 
 local function BuildRoute(list)
     local onlyMissing = BT.db.opt.onlyMissing
@@ -985,7 +985,7 @@ local function BuildRoute(list)
     local current, others, gathering, learnable = {}, {}, {}, {}
     local focus = BT.FocusChar()
     local filter = BT.MatFilter()
-    -- Charakter gewählt: dessen Hauptberufe zählen (zwei sind möglich)
+    -- character selected: its primary professions count (two are possible)
     local mains = 0
     if focus then
         for _, prof in ipairs(BT.PROFS) do
@@ -995,19 +995,19 @@ local function BuildRoute(list)
     for _, prof in ipairs(BT.PROFS) do
         local group
         if focus then
-            -- nur die Berufe dieses Charakters; ungelernte Nebenberufe und (bei weniger als zwei Hauptberufen)
-            -- ungelernte Hauptberufe nur mit dem ersten Lehrer
+            -- only this character's professions; unlearned secondary professions and (with fewer than two primary professions)
+            -- unlearned primary professions only with the first trainer
             if BT.IsCurrentProf(prof.key) then group = current
             elseif SECONDARY[prof.key] or mains < 2 then group = learnable end
         elseif filter == "once" or BT.LearnedByAnyone(prof.key) then
-            -- gelernte Berufe des Charakters oben, auch Sammelberufe (sie sind Hauptberufe)
+            -- the character's learned professions on top, gathering professions too (they are primary professions)
             group = (BT.IsCurrentProf(prof.key) and current) or (prof.gather and gathering) or others
         end
-        -- "Nur Offenes": fertige Berufe (Skill 300) ganz ausblenden (noch nicht gelernte bleiben)
+        -- "Nur Offenes": hide finished professions (skill 300) completely (not yet learned ones stay)
         if group and group ~= learnable and onlyMissing and (BT.Skill(prof.key) or 0) >= 300 then group = nil end
         if group then group[#group + 1] = prof end
     end
-    -- Dieser Charakter: erst die Hauptberufe, dann Erste Hilfe und Kochkunst, Angeln zuletzt (sonst alphabetisch)
+    -- This character: primary professions first, then First Aid and Cooking, Fishing last (otherwise alphabetical)
     local RANK = { ["first-aid"] = 1, cooking = 1, fishing = 2 }
     local order = {}
     for index, prof in ipairs(BT.PROFS) do order[prof.key] = index end
@@ -1021,7 +1021,7 @@ local function BuildRoute(list)
     if #current > 0 then
         list[#list + 1] = SectionHead(focus and focus ~= BT.me and L["Charakter: %s"]:format(focus) or "Dieser Charakter", current)
         AddGroup(list, current, onlyMissing)
-        list.firstSectionEnd = #list -- bis hierher muss das Fenster mindestens hoch sein
+        list.firstSectionEnd = #list -- the window must be at least this tall
         list[#list + 1] = { kind = "gap", height = 12 }
         list[#list + 1] = { kind = "divider", height = 6 }
         list[#list + 1] = { kind = "gap", height = 12 }
@@ -1049,7 +1049,7 @@ local function SectionState(id, section)
     return "|cff999999-|r"
 end
 
--- Materialien eines Charakters: Stück, verschiedene, davon für die Route gebraucht, Wert (nur mit Preis)
+-- Materials of a character: pieces, distinct, of which needed for the route, value (only with price)
 local function CharStock(id)
     local count, kinds, needed, value, seen = 0, 0, 0, 0, {}
     local result = BT.result or {}
@@ -1080,7 +1080,7 @@ local function CharProfessions(id)
     return #parts > 0 and table.concat(parts, ", ") or nil
 end
 
--- Farbe und Banner je Fraktion (Gildenbank: Gildensymbol)
+-- color and banner per faction (guild bank: guild emblem)
 local FACTION_STYLE = {
     Alliance = { tint = { 0.15, 0.3, 0.75, 0.16 }, banner = "Interface\\Icons\\INV_BannerPVP_02", color = "|cff4f8fff" },
     Horde = { tint = { 0.75, 0.12, 0.1, 0.16 }, banner = "Interface\\Icons\\INV_BannerPVP_01", color = "|cffff4f4f" },
@@ -1106,7 +1106,7 @@ local function BuildChars(list)
         local faction = guildBank and BT.BankFaction(id) or BT.CharFaction(id)
         local style = FACTION_STYLE[faction]
         local tint = style and style.tint or NEUTRAL_TINT
-        -- Überschrift über der eigenen Fraktion
+        -- heading above the own faction
         if index == 1 and mineCount and mineCount > 0 then
             local own = UnitFactionGroup and UnitFactionGroup("player")
             local ownStyle = FACTION_STYLE[own]
@@ -1116,7 +1116,7 @@ local function BuildChars(list)
             end
         end
         if index > 1 then list[#list + 1] = { kind = "gap", height = 6 } end
-        -- Überschrift vor der anderen Fraktion
+        -- heading before the other faction
         if mineCount and index == mineCount + 1 then
             local name = (faction == "Alliance" and FACTION_ALLIANCE) or (faction == "Horde" and FACTION_HORDE) or faction or ""
             list[#list + 1] = { kind = "divider", height = 10 }
@@ -1131,7 +1131,7 @@ local function BuildChars(list)
             checked = not ignored,
             onToggle = function(on) BT.db.opt.ignored[id] = not on end,
         }
-        -- Zeile 1: Stufe, Gilde, Gold (Gildenbank: welche Charaktere in der Gilde sind)
+        -- row 1: level, guild, gold (guild bank: which characters are in the guild)
         local parts = {}
         if guildBank then
             local members = {}
@@ -1144,16 +1144,16 @@ local function BuildChars(list)
             if info.guild then parts[#parts + 1] = L["Gilde:"] .. " <" .. info.guild .. ">" end
             if info.money then parts[#parts + 1] = L["Gold:"] .. " " .. BT.Money(info.money) end
         end
-        -- andere Fraktion steht schon in der Überschrift
+        -- other faction is already stated in the heading
         if not (mineCount and index > mineCount) and ignored then parts[#parts + 1] = "|cffff9933" .. L["zählt nicht mit"] .. "|r" end
         if #parts > 0 then list[#list + 1] = { kind = "info", height = 16, tint = tint, padRight = 44, text = "|cff999999" .. table.concat(parts, "  ·  ") .. "|r" } end
-        -- Zeile 2: Berufe mit Skill
+        -- row 2: professions with skill
         if not guildBank then
             local profs = CharProfessions(id)
             list[#list + 1] = { kind = "info", height = 16, tint = tint, padRight = 44, text = profs and ("|cff999999" .. L["Berufe:"] .. "|r " .. profs)
                 or ("|cff999999" .. L["Berufe unbekannt – einmal mit diesem Charakter einloggen"] .. "|r") }
         end
-        -- Zeile 3: Materialien
+        -- row 3: materials
         local count, kinds, needed, value = CharStock(id)
         local text = count > 0 and L["Materialien: %s Stück (%d verschiedene), davon %s gebraucht"]:format(BT.Format(count), kinds, BT.Format(needed))
             or L["Materialien: keine"]
@@ -1193,7 +1193,7 @@ local function OpenFilterMenu(button)
     ShowMenu(button, options, 380, BT.db.opt.matFilter, function(value) BT.db.opt.matFilter = value end)
 end
 
--- Kosten der gewählten Guides, gleich in Route und Materialliste: "ca. X (davon Lehrer/Rezepte Y, geschätzt Z)"
+-- Costs of the selected guides, same in route and material list: "ca. X (davon Lehrer/Rezepte Y, geschätzt Z)"
 local function CostSummary(active)
     local text = "|cffffd100" .. L["ca. %s"]:format(BT.Money(active.total or 0)) .. "|r"
     local extra = {}
@@ -1203,7 +1203,7 @@ local function CostSummary(active)
     return text
 end
 
--- Häkchen im Tab Einstellungen nach den gespeicherten Werten setzen
+-- set checkboxes in the Settings tab from the saved values
 function BT.RefreshSettings()
     if not window then return end
     local opt = BT.db.opt
@@ -1240,15 +1240,15 @@ function BT.RefreshUI()
     end
     for index = #list + 1, #rows do rows[index]:Hide() end
     window.content:SetHeight(math.max(1, y))
-    -- ohne Bedienelemente unter den Tabs (Charaktere) beginnt die Liste direkt darunter
+    -- without controls below the tabs (Characters) the list starts directly below them
     window.scroll:SetPoint("TOPLEFT", 12, tab == CHARS and -58 or -CONTENT_TOP)
     window.scroll:SetPoint("BOTTOMRIGHT", -34, (tab == MATERIALS or tab == ROUTE) and CONTENT_BOTTOM or 12)
 
-    -- Mindesthöhe: auf dem Tab Route passt der Abschnitt "Dieser Charakter" ganz hinein (höchstens 90 % des Bildschirms)
+    -- Minimum height: on the Route tab the section "Dieser Charakter" fits completely (at most 90 % of the screen)
     local minHeight = tab == SETTINGS and SETTINGS_HEIGHT or MIN_HEIGHT
     if tab == ROUTE and list.firstSectionEnd then
         local section = 0
-        -- eingeklappte Größe: Aufklappen ändert die Fensterhöhe nicht
+        -- collapsed size: expanding does not change the window height
         for index = 1, list.firstSectionEnd do
             if not list[index].detail then section = section + (list[index].height or ROW_HEIGHT) end
         end
@@ -1271,7 +1271,7 @@ function BT.RefreshUI()
     window.guideAll:SetShown(tab == ROUTE)
     window.guideAllLabel:SetShown(tab == ROUTE)
     window.guideAll:SetText(next(BT.db.opt.guide) and L["gemischt"] or BT.GlobalGuideTitle())
-    -- Zustand der eigenen Wege: wird gerechnet / veraltet (Knopf aktiv) / aktuell
+    -- state of the own paths: computing / outdated (button active) / up to date
     window.replan:SetShown(tab == ROUTE)
     if tab == ROUTE and BT.PlansBusy then
         local busy, outdated = BT.PlansBusy(), BT.PlansOutdated()
@@ -1281,7 +1281,7 @@ function BT.RefreshUI()
     window.scan:SetShown(tab == MATERIALS)
     window.scan:SetEnabled(BT.atAH or BT.scanText ~= nil)
     window.scan:SetText(BT.scanText or L["Preise scannen"])
-    -- Kaufkosten unten, gleicher Betrag in Route und Materialien (gleiche Rechnung, gleiche Momentaufnahme)
+    -- purchase costs at the bottom, same amount in Route and Materials (same calculation, same snapshot)
     local showCost = tab == MATERIALS or tab == ROUTE
     window.cost:SetShown(showCost)
     window.costLine:SetShown(showCost)
@@ -1307,7 +1307,7 @@ local function CreateWindow()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:SetScript("OnShow", function()
-        if BT.MarkPlansDirty then BT.MarkPlansDirty() end -- beim Öffnen mit den aktuellen Daten neu rechnen
+        if BT.MarkPlansDirty then BT.MarkPlansDirty() end -- recompute with current data when opening
         BT.Update()
     end)
     f:SetScript("OnHide", function() f.filterMenu:Hide() end)
@@ -1318,7 +1318,7 @@ local function CreateWindow()
     f.tabs = {}
     local labels = { [MATERIALS] = L["Materialien"], [ROUTE] = L["Route"], [CHARS] = L["Charaktere"],
         [SETTINGS] = L["Einstellungen"] }
-    for position, index in ipairs({ ROUTE, MATERIALS, CHARS, SETTINGS }) do -- Reihenfolge der Tabs von links
+    for position, index in ipairs({ ROUTE, MATERIALS, CHARS, SETTINGS }) do -- order of the tabs from the left
         local button = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         button:SetSize(100, 22)
         button:SetPoint("TOPLEFT", 12 + (position - 1) * 104, -28)
@@ -1333,7 +1333,7 @@ local function CreateWindow()
     end
 
     f.summary = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.summary:SetPoint("LEFT", f.tabs[SETTINGS], "RIGHT", 10, 0) -- zwischen den Tabs und dem rechten Rand
+    f.summary:SetPoint("LEFT", f.tabs[SETTINGS], "RIGHT", 10, 0) -- between the tabs and the right edge
     f.summary:SetPoint("RIGHT", f, "RIGHT", -16, 0)
     f.summary:SetJustifyH("RIGHT")
     f.summary:SetWordWrap(false)
@@ -1360,7 +1360,7 @@ local function CreateWindow()
     StyleDropdown(f.guideAll)
     FitButtonText(f.guideAll)
 
-    -- eigene Wege mit den aktuellen Daten neu rechnen (passiert sonst beim Öffnen und kurz nach dem Looten)
+    -- recompute own paths with current data (otherwise happens on opening and shortly after looting)
     f.replan = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     f.replan:SetSize(170, 22)
     f.replan:SetPoint("TOPRIGHT", -16, -56)
@@ -1385,10 +1385,10 @@ local function CreateWindow()
     f.scan:SetPoint("TOPRIGHT", -16, -56)
     f.scan:SetScript("OnClick", function() BT.StartScan() end)
 
-    -- Kaufkosten fest unten (Route und Materialien, gleicher Betrag)
+    -- purchase costs fixed at the bottom (Route and Materials, same amount)
     f.cost = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.cost:SetPoint("BOTTOMLEFT", 18, 13)
-    f.cost:SetPoint("RIGHT", f, "RIGHT", -30, 0) -- Platz für den Größen-Griff
+    f.cost:SetPoint("RIGHT", f, "RIGHT", -30, 0) -- room for the resize grip
     f.cost:SetJustifyH("LEFT")
     f.cost:SetWordWrap(false)
     f.costLine = f:CreateTexture(nil, "ARTWORK")
@@ -1403,7 +1403,7 @@ local function CreateWindow()
     f.filterMenu:SetFrameStrata("DIALOG")
     f.filterMenu:SetClampedToScreen(true)
     f.filterMenu:EnableMouse(true)
-    -- Menü im Rahmen der Spiel-Auswahllisten, Grund wie das BerufeTracker-Fenster (Marmor des Innenbereichs)
+    -- menu in the frame of the game's dropdown lists, background like the BerufeTracker window (marble of the inset)
     if f.filterMenu.SetBackdrop then
         f.filterMenu:SetBackdrop({
             bgFile = "Interface\\FrameGeneral\\UI-Background-Marble",
@@ -1419,7 +1419,7 @@ local function CreateWindow()
     f.filterMenu.buttons = {}
     f.filterMenu:Hide()
 
-    -- Tab Einstellungen: Bestand, Materialliste, Sammeln
+    -- Settings tab: stock, material list, gathering
     local panel = CreateFrame("Frame", nil, f)
     f.settings = panel
     panel:SetPoint("TOPLEFT", 16, -60)
@@ -1449,7 +1449,7 @@ local function CreateWindow()
         return box
     end
 
-    -- Anzeige: für wen gerechnet wird (Filter) und ob Erledigtes ausgeblendet wird
+    -- Display: for whom it is computed (filter) and whether completed items are hidden
     Heading(L["Anzeige"], 0)
     Hint(L["Gilt für Materialien und Route."], -18)
     local filterLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1494,7 +1494,7 @@ local function CreateWindow()
         BT.Update()
     end)
 
-    -- Erze und Kräuter in der Welt hervorheben (NodeGlow.lua); automatisch an mit Kräuterkunde/Bergbau
+    -- highlight ores and herbs in the world (NodeGlow.lua); automatically on with Herbalism/Mining
     Heading(L["Sammeln"], -282)
     f.nodeGlow = Check(-300, L["Sammelbares hervorheben"])
     f.nodeGlow:SetScript("OnClick", function(self)
@@ -1512,7 +1512,7 @@ local function CreateWindow()
     end)
     f.nodeGlow:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- Ton, sobald etwas Sammelbares in der Nähe ist; unabhängig vom Leuchten
+    -- sound as soon as something gatherable is nearby; independent of the glow
     f.nodeSound = Check(-324, L["Ton"])
     f.nodeSound:SetScript("OnClick", function(self)
         if BT.SetNodeSound then BT.SetNodeSound(self:GetChecked()) end
@@ -1526,7 +1526,7 @@ local function CreateWindow()
     end)
     f.nodeSound:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- Bank und Briefkasten (BankMail.lua): Benötigtes aus der Bank holen, an eigene Charaktere schicken
+    -- bank and mailbox (BankMail.lua): fetch needed items from the bank, send to own characters
     Heading(L["Bank und Post"], -358)
     f.stockHelper = Check(-376, L["Hilfe an Bank und Briefkasten"])
     f.stockHelper:SetScript("OnClick", function(self)
@@ -1541,7 +1541,7 @@ local function CreateWindow()
     end)
     f.stockHelper:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- Post ohne eigenen Klick auf "Senden" abschicken (Standard aus)
+    -- send mail without an own click on "Send" (default off)
     f.mailAutoSend = Check(-400, L["Post automatisch abschicken"], 20)
     f.mailAutoSend:SetScript("OnClick", function(self)
         BT.db.opt.mailAutoSend = self:GetChecked() and true or nil
@@ -1563,7 +1563,7 @@ local function CreateWindow()
     f.scroll:SetScrollChild(f.content)
     f.scroll:HookScript("OnVerticalScroll", function() f.filterMenu:Hide() end)
 
-    -- Größe frei ziehbar (Griff unten rechts); die Größe bleibt gespeichert.
+    -- Size freely draggable (grip bottom right); the size is saved.
     if f.SetResizable then
         f:SetResizable(true)
         if f.SetResizeBounds then f:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, 1600, 1400)
@@ -1602,8 +1602,8 @@ local function FillMinimapTooltip(tip)
     end
 end
 
--- Über LibDBIcon, wenn ein anderes Addon die Bibliothek mitbringt: Minimap-Sammler (Leatrix Plus, MinimapButtonBag …)
--- erkennen das Symbol dann als normales Addon-Symbol samt Tooltip. Sonst ein eigener Knopf.
+-- Via LibDBIcon if another addon ships the library: minimap collectors (Leatrix Plus, MinimapButtonBag ...)
+-- then recognize the icon as a normal addon icon including tooltip. Otherwise an own button.
 local function RegisterLibDBIcon()
     local stub = _G.LibStub
     if type(stub) ~= "table" or not stub.GetLibrary then return false end
@@ -1619,7 +1619,7 @@ local function RegisterLibDBIcon()
             icon = "Interface\\Icons\\Trade_BlackSmithing",
             OnClick = function(_, button)
                 if button == "RightButton" then
-                    if BT.ToggleGatherDisplay then BT.ToggleGatherDisplay() end -- Anzeige ein/aus, Auswahl bleibt
+                    if BT.ToggleGatherDisplay then BT.ToggleGatherDisplay() end -- display on/off, selection is kept
                 else
                     BT.Toggle()
                 end
@@ -1660,7 +1660,7 @@ local function CreateMinimapButton()
     end
     button:SetScript("OnClick", function(_, mouse)
         if mouse == "RightButton" then
-            if BT.ToggleGatherDisplay then BT.ToggleGatherDisplay() end -- Anzeige ein/aus, Auswahl bleibt
+            if BT.ToggleGatherDisplay then BT.ToggleGatherDisplay() end -- display on/off, selection is kept
         else
             BT.Toggle()
         end
@@ -1682,7 +1682,7 @@ local function CreateMinimapButton()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     Place()
-    C_Timer.After(1, Place) -- die Minimap-Größe steht beim Login evtl. noch nicht fest
+    C_Timer.After(1, Place) -- the minimap size may not be fixed yet at login
     Minimap:HookScript("OnSizeChanged", Place)
 end
 
@@ -1704,7 +1704,7 @@ local function RefreshWaypointLabel()
     waypointLabel.note:SetText((wp.note and (wp.note .. "  ") or "") .. "|cff999999" .. wp.place .. "|r")
 end
 
--- Öffnet die Karte beim Ziel. Über C_Map.OpenWorldMap, weil ein eigenes SetMapID die Karte für die Sitzung belasten würde.
+-- Opens the map at the target. Via C_Map.OpenWorldMap, because an own SetMapID would taint the map for the session.
 local function OpenWaypointMap()
     local wp = BT.ActiveWaypoint()
     if not wp then return end
@@ -1718,7 +1718,7 @@ local function OpenWaypointMap()
         if not WorldMapFrame:IsShown() then WorldMapFrame:Show() end
         WorldMapFrame:SetMapID(wp.m)
     end
-    C_Timer.After(0.2, function() -- OpenMaps zusammenhängende Karte zusätzlich auf den Punkt zentrieren
+    C_Timer.After(0.2, function() -- additionally center OpenMap's continuous map on the point
         local api = _G.OpenMapAPI
         if api and api.IsStitched and api.IsStitched() then
             local u, v = api.WorldFromMap(wp.m, wp.x / 100, wp.y / 100)
@@ -1731,7 +1731,7 @@ local function CreateWaypointLabel()
     local f = CreateFrame("Frame", "BerufeTrackerWaypointLabel", UIParent)
     waypointLabel = f
     f:SetSize(390, 46)
-    -- Standardplatz: links neben der Minimap, unten bündig (verschoben bleibt, wo der Spieler sie hinzieht)
+    -- default spot: left of the minimap, bottom aligned (if moved, it stays where the player drags it)
     if Minimap then
         f:SetPoint("BOTTOMRIGHT", Minimap, "BOTTOMLEFT", -12, 0)
     else
@@ -1796,7 +1796,7 @@ end
 
 local mapLabel
 
--- Wo die Beschriftung hin muss: bei OpenMap ein Punkt auf der Karte, sonst Blizzards Markierung.
+-- Where the label has to go: with OpenMap a point on the map, otherwise Blizzard's marker.
 local function MapLabelTarget(wp)
     local map = WorldMapFrame
     local api = _G.OpenMapAPI
@@ -1868,7 +1868,7 @@ function BT.ShowWaypointLabel()
     waypointLabel:Show()
 end
 
--- Zusatzzeilen im Tooltip der Kartenmarkierung.
+-- Extra lines in the tooltip of the map marker.
 local function HookWaypointTooltip()
     GameTooltip:HookScript("OnShow", function(tip)
         local owner = tip:GetOwner()
@@ -1896,13 +1896,13 @@ local function ItemKeyById(id)
     return itemById[id]
 end
 
--- Vorkommen in der Welt -> Materialien daraus; das Hauptmaterial (dort an erster Stelle genannt) zuerst.
+-- Node in the world -> materials from it; the main material (listed first there) first.
 local function ItemsOfNode(name)
     if not itemsByNode then
         itemsByNode = {}
         for key, source in pairs(BT.SOURCES or {}) do
             for index, node in ipairs(source.o or {}) do
-                local nodeName = BT.NodeName(node) -- so heißt das Vorkommen im Tooltip der Spielsprache
+                local nodeName = BT.NodeName(node) -- this is the node's name in the tooltip in the game language
                 local list = itemsByNode[nodeName] or {}
                 itemsByNode[nodeName] = list
                 list[#list + 1] = { key = key, rank = index }
@@ -1920,7 +1920,7 @@ end
 
 BT.ItemsOfNode = ItemsOfNode
 
--- Handwerksmaterial laut Spiel (Item-Klasse 7, "Handwerkswaren")?
+-- crafting material according to the game (item class 7, "Trade Goods")?
 local TRADE_GOODS = (Enum and Enum.ItemClass and Enum.ItemClass.Tradegoods) or 7
 local function IsTradeGood(id)
     local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
@@ -1934,8 +1934,8 @@ local function TrackerHeader(tip)
     tip:AddLine("BerufeTracker |cff999999(" .. FilterLabel() .. (BT.db.opt.noGather and (", " .. L["ohne Sammelberufe"]) or "") .. ")|r", 1, 0.82, 0)
 end
 
--- Sammelberufe steigen durchs Sammeln: Ab welchem Skill ein Kraut bzw. Erz sammelbar ist (Classic-Werte).
--- Orange bis +25, gelb bis +50, grün bis +100, danach grau (keine Skillpunkte mehr).
+-- Gathering professions level up by gathering: from which skill a herb or ore is gatherable (Classic values).
+-- Orange up to +25, yellow up to +50, green up to +100, then gray (no more skill points).
 local GATHER_REQ = {
     herbalism = { peacebloom = 1, silverleaf = 1, earthroot = 15, mageroyal = 50, briarthorn = 70, stranglekelp = 85,
         bruiseweed = 100, ["wild-steelbloom"] = 115, ["grave-moss"] = 120, kingsblood = 125, liferoot = 150, fadeleaf = 160,
@@ -1949,11 +1949,11 @@ local GATHER_REQ = {
 }
 BT.GATHER_REQ = GATHER_REQ
 
--- Zeile "Kräuterkunde (75): Sammeln bringt Skillpunkte" für den aktuellen (bzw. im Filter gewählten) Charakter.
--- Gibt true zurück, wenn eine Zeile hinzukam.
--- Sammeln (Classic): orange und gelb (bis Stufe + 50) bringt fast immer einen Punkt, grün (bis + 100) immer
--- seltener, danach grau. Geschätzt wie beim Herstellen, Chance im Grünen linear fallend (mindestens 20 %).
-local GATHER_YIELD = 2 -- Stück je Sammeln, grob
+-- Line "Kräuterkunde (75): Sammeln bringt Skillpunkte" for the current (or filter-selected) character.
+-- Returns true if a line was added.
+-- Gathering (Classic): orange and yellow (up to level + 50) almost always give a point, green (up to + 100) ever
+-- less often, then gray. Estimated like crafting, chance in green falling linearly (at least 20 %).
+local GATHER_YIELD = 2 -- pieces per gather, roughly
 local function GatherChance(skill, req)
     local green, gray = req + 50, req + 100
     if skill >= gray then return 0 end
@@ -1980,7 +1980,7 @@ local function GatherLine(tip, key)
             elseif skill < need + 100 then
                 local r, g, b = 1, 0.5, 0.25 -- orange
                 if skill >= need + 50 then r, g, b = 0.25, 0.75, 0.25 elseif skill >= need + 25 then r, g, b = 1, 1, 0 end
-                -- wie oft noch sammeln, bis es nichts mehr bringt: Skillpunkte bis grau, dazu der Bedarf der Berufe
+                -- how often to gather until it gives nothing: skill points until gray, plus the professions' demand
                 local toGray = GatherUntilGray(skill, need)
                 local res = BT.result and BT.result[key]
                 local forCrafts = res and math.ceil((res.missing or 0) / GATHER_YIELD) or 0
@@ -1988,7 +1988,7 @@ local function GatherLine(tip, key)
                 if forCrafts > 0 then
                     tip:AddLine("   " .. L["bis grau ca. %d×, für Berufe ca. %d× (%s Stück)"]:format(toGray, forCrafts, BT.Format(res.missing)), 0.7, 0.7, 0.7)
                 end
-                -- Chance auf einen Skillpunkt beim nächsten Sammeln
+                -- chance of a skill point on the next gather
                 tip:AddLine("   " .. L["Jetzt ca. %d %% Chance auf einen Skillpunkt"]:format(math.floor(GatherChance(skill, need) * 100 + 0.5)), 0.7, 0.7, 0.7)
             else
                 tip:AddLine(L["%s: grau, keine Skillpunkte mehr"]:format(name), 0.5, 0.5, 0.5)
@@ -1999,18 +1999,18 @@ local function GatherLine(tip, key)
     return added
 end
 
--- Bedarf eines Materials nach den aktuellen Filtern; allProfs = alle Berufe statt der größten vier.
+-- Demand of a material according to the current filters; allProfs = all professions instead of the largest four.
 AddNeedLines = function(tip, key, allProfs)
     local res = BT.result and BT.result[key]
     if not res then return end
     TrackerHeader(tip)
-    -- herstellbar: Chance auf einen Skillpunkt beim Herstellen (eingeloggter Charakter)
+    -- craftable: chance of a skill point when crafting (logged-in character)
     if BT.CraftTemplateFor and BT.CraftChanceLine then
         local tpl, prof = BT.CraftTemplateFor(nil, nil, key)
         if tpl then BT.CraftChanceLine(tip, tpl, prof) end
     end
     if res.need == 0 then
-        -- Sammelberufe brauchen ihr Material trotzdem: zum Skillen
+        -- gathering professions still need their material: for leveling
         if not GatherLine(tip, key) then tip:AddLine(L["Wird nicht mehr gebraucht"], 0.6, 0.6, 0.6) end
         return
     end
@@ -2031,10 +2031,10 @@ AddNeedLines = function(tip, key, allProfs)
     end
 end
 
--- Zusatzzeilen in Item-Tooltips (Taschen, Bank, Auktionshaus, Beute, Links)
--- und im Tooltip von Erzadern und Kräutern in der Welt.
--- Stufenbereiche aus den Bezugshinweisen (dieselben, die der Material-Tooltip zeigt):
--- Stoff von Humanoiden, Leder von Wildtieren (Kürschnern), Verzauberungsmaterial nach Gegenstandsstufe.
+-- Extra lines in item tooltips (bags, bank, auction house, loot, links)
+-- and in the tooltip of ore veins and herbs in the world.
+-- Level ranges from the source hints (the same ones the material tooltip shows):
+-- cloth from humanoids, leather from beasts (skinning), enchanting material by item level.
 local CLOTH_HINT = "Beute von humanoiden Gegnern, Stufe %s"
 local LEATHER_HINT = "Kürschnerei: Tiere häuten, Stufe %s"
 local hintRanges = {}
@@ -2058,7 +2058,7 @@ local function KeysForLevel(hint, level)
     return keys
 end
 
--- Eine Zeile "Material   fehlt X (Bestand/Bedarf)", nur wenn es laut Filter gebraucht wird.
+-- One line "material   missing X (stock/demand)", only if it is needed according to the filter.
 local function NeedLine(tip, key, tag)
     local res = BT.result and BT.result[key]
     if not res or res.need == 0 then return false end
@@ -2068,7 +2068,7 @@ local function NeedLine(tip, key, tag)
     return true
 end
 
--- Mehrere Materialien: Kopfzeile nur, wenn mindestens eines gebraucht wird; jedes Material nur einmal.
+-- Several materials: header only if at least one is needed; each material only once.
 local function NeedBlock(tip, entries, subtitle)
     local seen, shown = {}, false
     for _, entry in ipairs(entries) do
@@ -2086,7 +2086,7 @@ local function NeedBlock(tip, entries, subtitle)
     return shown
 end
 
--- Kreaturtyp: über die Spiel-ID (1 Wildtier, 7 Humanoid), sonst über bekannte Namen in allen Sprachen.
+-- Creature type: via the game ID (1 beast, 7 humanoid), otherwise via known names in all languages.
 local TYPE_NAMES = {
     [1] = { "Beast", "Wildtier", "Bête", "Bestia", "Fera", "Животное", "야수", "野兽", "野獸" },
     [7] = { "Humanoid", "Humanoide", "Humanoïde", "Umanoide", "Гуманоид", "인간형", "人型生物" },
@@ -2104,8 +2104,8 @@ local function IsCreatureType(unit, typeID)
     return false
 end
 
--- Beute-Eintrag {Material, Chance %, Menge von, bis, Kürschnern} -> "11 %, 1-2" bzw. "39 %, Kürschnern"
--- skinCode: Farbcode für "Kürschnern" (Skill-Farbe für dieses Tier); danach geht es grau weiter (Klammer)
+-- Loot entry {material, chance %, amount from, to, skinning} -> "11 %, 1-2" or "39 %, Kürschnern"
+-- skinCode: color code for "Kürschnern" (skill color for this beast); after it continues in gray (bracket)
 local function DropTag(drop, skinCode)
     local chance = (drop[2] >= 10 or drop[2] == math.floor(drop[2])) and ("%.0f"):format(drop[2]) or ("%.1f"):format(drop[2])
     local count = drop[3] == drop[4] and tostring(drop[3]) or (drop[3] .. "-" .. drop[4])
@@ -2113,7 +2113,7 @@ local function DropTag(drop, skinCode)
     return chance .. " %, " .. count .. (drop[5] and (", " .. skin) or "")
 end
 
--- Skill-Farbe des eingeloggten Charakters für das Häuten dieses Gegners (nach Stufe); nil ohne Kürschnerei/Stufe
+-- Skill color of the logged-in character for skinning this mob (by level); nil without Skinning/level
 local function SkinColorCode(unit)
     local rec = BT.me and BT.db.chars[BT.me]
     local skill = rec and rec.skills and rec.skills.skinning
@@ -2123,7 +2123,7 @@ local function SkinColorCode(unit)
 end
 BT.DropTag = DropTag
 
--- Stoff (Humanoide) und Leder zum Kürschnern (Wildtiere) nach Stufe; nur wenn Stufe und Typ lesbar sind.
+-- Cloth (humanoids) and leather for skinning (beasts) by level; only if level and type are readable.
 local function LevelEntries(unit, entries)
     local level = UnitLevel and Plain(UnitLevel(unit))
     if type(level) ~= "number" or level <= 0 then return end
@@ -2135,7 +2135,7 @@ local function LevelEntries(unit, entries)
     end
 end
 
--- Kennt cMaNGOS den Gegner? (GatherData.lua, Bereiche "von-bis"; einmal entpackt)
+-- Does cMaNGOS know the mob? (GatherData.lua, ranges "from-to"; unpacked once)
 local classicRanges
 function BT.IsClassicCreature(id)
     if not classicRanges then
@@ -2153,7 +2153,7 @@ function BT.IsClassicCreature(id)
     return false
 end
 
--- Gegner mit lesbarer GUID: was er laut QuestieDB droppt, dazu Stoff/Leder nach Stufe.
+-- Mob with readable GUID: what it drops according to QuestieDB, plus cloth/leather by level.
 local function AddMobLines(tip, unit, guid)
     if not BT.result or not unit then return end
     if Plain(UnitIsPlayer and UnitIsPlayer(unit)) == true then return end
@@ -2163,18 +2163,18 @@ local function AddMobLines(tip, unit, guid)
     local known = npcID and BT.MOB_DROPS and BT.MOB_DROPS[npcID]
     local skinCode = SkinColorCode(unit)
     for _, drop in ipairs(known or {}) do entries[#entries + 1] = { key = drop[1], tag = DropTag(drop, skinCode) } end
-    -- Stoff/Leder nach Stufe nur für unbekannte Gegner: für bekannte gilt die Beutetabelle (sonst wäre jedes
-    -- Wildtier häutbar, z. B. Strigidkreischer, der laut Daten und im Spiel nicht häutbar ist)
+    -- Cloth/leather by level only for unknown mobs: for known ones the loot table applies (otherwise every
+    -- beast would be skinnable, e.g. Strigid Screecher, which according to the data and in game is not skinnable)
     if not known and not (npcID and BT.IsClassicCreature(npcID)) then LevelEntries(unit, entries) end
-    NeedBlock(tip, entries) -- kein tip:Show() hier: das stößt bei Gegnern die nächste Verarbeitung an (Endlosschleife)
+    NeedBlock(tip, entries) -- no tip:Show() here: for mobs it triggers the next processing (endless loop)
 end
 
--- Gegner mit geschützter GUID/Name (WoW Forever): Das Addon darf den Namen nicht lesen oder vergleichen.
--- Deshalb wird für jeden Beute-Gegner der aktuellen Karte der Textblock vorab gebaut; sichere Spielfunktionen
--- vergleichen den geschützten Namen mit jedem Kandidaten und lassen nur den passenden Block sichtbar.
--- Das Addon erfährt nie, welcher Gegner es ist. Die Zahl der Zeilen darf nicht vom Ergebnis abhängen: immer genau eine.
--- Aktuelle Karte: In WoW Forever ist GetBestMapForUnit zeitweise geschützt (z. B. im Kampf). Deshalb wird die Karte
--- bei Zonenwechseln und immer dann gemerkt, wenn sie lesbar ist; sonst gilt die zuletzt bekannte (wie bei ATT).
+-- Mob with protected GUID/name (WoW Forever): the addon must not read or compare the name.
+-- Therefore the text block is prebuilt for every loot mob of the current map; safe game functions
+-- compare the protected name with each candidate and leave only the matching block visible.
+-- The addon never learns which mob it is. The number of lines must not depend on the result: always exactly one.
+-- Current map: in WoW Forever GetBestMapForUnit is temporarily protected (e.g. in combat). Therefore the map is
+-- remembered on zone changes and whenever it is readable; otherwise the last known one applies (like ATT).
 local lastMapID
 local function CurrentMapID()
     local raw = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
@@ -2201,19 +2201,19 @@ do
             and C_CurveUtil and type(C_CurveUtil.EvaluateColorValueFromBoolean) == "function"
     end
     SecretMob.CanSelect = CanSelect
-    -- Gleiche Texte ergeben 0 -> leerer Text -> der Marker ist normalisiert. Sonst bleibt ein "e" mit
-    -- kombinierendem Akzent stehen, das nicht NFC-normalisiert ist. Ergebnis ggf. geschützt, nur weiterreichen.
+    -- Equal texts yield 0 -> empty text -> the marker is normalized. Otherwise an "e" with
+    -- combining accent remains, which is not NFC-normalized. Result possibly protected, only pass it on.
     local function Matches(secretText, publicText)
         local comparison = C_Intl.CompareStrings(secretText, publicText, Enum.CollationStrength.Identical)
         local marker = C_StringUtil.WrapString(C_StringUtil.TruncateWhenZero(comparison), "e\204\129", "")
         return C_Intl.IsNormalized(marker, Enum.NormalizationForm.Nfc)
     end
-    -- Tor 1: ein unsichtbarer Farbcode vor dem Text wird vollständig, der Text bleibt; Tor 0: alles entfällt.
+    -- gate 1: an invisible color code before the text becomes complete, the text stays; gate 0: everything is dropped.
     local function Fragment(gate, text)
         return C_StringUtil.WrapString(C_StringUtil.TruncateWhenZero(gate), "|c0000000", "|r" .. text)
     end
 
-    -- Aktuelle Karte und die übergeordneten Karten bis zur Zone (Gebäude, Höhlen und Unterzonen haben eigene IDs).
+    -- Current map and the parent maps up to the zone (buildings, caves and subzones have their own IDs).
     local function MapChain(mapID)
         local chain, guard = { [mapID] = true }, 0
         local info = C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
@@ -2229,7 +2229,7 @@ do
     local cache = {}
     local function Candidates(mapID)
         if cache.result == BT.result and cache.map == mapID and cache.filter == BT.db.opt.matFilter then return cache.list end
-        local maps = mapID and MapChain(mapID) -- ohne Karte: alle Beute-Gegner (gekappt, s. u.)
+        local maps = mapID and MapChain(mapID) -- without map: all loot mobs (capped, see below)
         local byName, order = {}, {}
         for id, info in pairs(BT.MOB_INFO or {}) do
             local here = not maps
@@ -2261,7 +2261,7 @@ do
                         .. " |cff999999(" .. BT.Format(res.have) .. "/" .. BT.Format(res.need) .. ")|r"
                 end
             end
-            if #lefts > 1 and (maps or #list < 150) then -- ohne Karte gekappt, damit das Hovern flüssig bleibt
+            if #lefts > 1 and (maps or #list < 150) then -- capped without map so hovering stays smooth
                 list[#list + 1] = { name = entry.name, left = table.concat(lefts, "\n"), right = table.concat(rights, "\n") }
             end
         end
@@ -2288,9 +2288,9 @@ do
 end
 BT.SecretMob = SecretMob
 
--- Entzaubern (Classic-Tabelle): Ergebnisse je Gegenstandsstufe mit Chance und Menge.
--- Grün: Staub/Essenz/Splitter (Rüstung 75 % Staub, Waffe 75 % Essenz), Blau: Splitter, Lila: Splitter bzw. Nexuskristall.
-local DE_MATS = { -- Schlüssel -> Item-ID, Ersatzname deutsch, englisch (wenn das Spiel den Namen noch nicht kennt)
+-- Disenchanting (Classic table): results per item level with chance and amount.
+-- Green: dust/essence/shard (armor 75 % dust, weapon 75 % essence), blue: shard, purple: shard or nexus crystal.
+local DE_MATS = { -- key -> item ID, fallback name German, English (if the game does not know the name yet)
     ["strange-dust"] = { 10940, "Seltsamer Staub", "Strange Dust" },
     ["soul-dust"] = { 11083, "Seelenstaub", "Soul Dust" },
     ["vision-dust"] = { 11137, "Visionenstaub", "Vision Dust" },
@@ -2316,7 +2316,7 @@ local DE_MATS = { -- Schlüssel -> Item-ID, Ersatzname deutsch, englisch (wenn d
     ["large-brilliant-shard"] = { 14344, "Großer glänzender Splitter", "Large Brilliant Shard" },
     ["nexus-crystal"] = { 20725, "Nexuskristall", "Nexus Crystal" },
 }
--- Grün: Stufe von, bis, Staub {von, bis}, Essenz {von, bis}, Splitter, Anteile Staub/Essenz/Splitter (Rüstung)
+-- Green: level from, to, dust {from, to}, essence {from, to}, shard, shares dust/essence/shard (armor)
 local DE_GREEN = {
     { 5, 15, "strange-dust", 1, 2, "lesser-magic-essence", 1, 2, nil, 80, 20, 0 },
     { 16, 20, "strange-dust", 2, 3, "greater-magic-essence", 1, 2, "small-glimmering-shard", 75, 20, 5 },
@@ -2330,27 +2330,27 @@ local DE_GREEN = {
     { 56, 60, "illusion-dust", 1, 2, "greater-eternal-essence", 1, 2, "large-brilliant-shard", 75, 20, 5 },
     { 61, 65, "illusion-dust", 2, 5, "greater-eternal-essence", 2, 3, "large-brilliant-shard", 75, 20, 5 },
 }
--- Blau: Stufe von, bis, Splitter (immer 1 Stück)
+-- Blue: level from, to, shard (always 1 piece)
 local DE_BLUE = {
     { 1, 25, "small-glimmering-shard" }, { 26, 30, "large-glimmering-shard" }, { 31, 35, "small-glowing-shard" },
     { 36, 40, "large-glowing-shard" }, { 41, 45, "small-radiant-shard" }, { 46, 50, "large-radiant-shard" },
     { 51, 55, "small-brilliant-shard" }, { 56, 65, "large-brilliant-shard" },
 }
--- Lila: Stufe von, bis, Ergebnis, Menge von, bis
+-- Purple: level from, to, result, amount from, to
 local DE_PURPLE = {
     { 40, 45, "small-radiant-shard", 2, 4 }, { 46, 50, "large-radiant-shard", 2, 4 },
     { 51, 55, "small-brilliant-shard", 2, 4 }, { 56, 60, "nexus-crystal", 1, 1 }, { 61, 94, "nexus-crystal", 1, 2 },
 }
 
--- Gegenstände, die in WoW Forever anders entzaubert werden als in Classic (Item-ID -> Ergebnis, Chance, Menge von, bis).
--- Quelle: Wowhead-Entzauberstatistik für Forever.
+-- Items that WoW Forever disenchants differently than Classic (item ID -> result, chance, amount from, to).
+-- Source: Wowhead disenchant statistics for Forever.
 local DE_ITEM = {
-    [271204] = { -- Fleischhakenschlitzer (blau, entzaubert wie grün)
+    [271204] = { -- Fleischhakenschlitzer (blue, disenchants like green)
         { "greater-magic-essence", 70, 2, 3 }, { "strange-dust", 25, 3, 4 }, { "small-glimmering-shard", 5, 1, 1 },
     },
 }
 BT.DE_ITEM = DE_ITEM
-local DE_CLASSIC_MAX_ID = 24283 -- höchste Item-ID aus Classic; darüber sind es neue Forever-Gegenstände
+local DE_CLASSIC_MAX_ID = 24283 -- highest item ID from Classic; above that are new Forever items
 
 local function DisenchantResults(quality, itemLevel, isWeapon)
     local results = {}
@@ -2359,7 +2359,7 @@ local function DisenchantResults(quality, itemLevel, isWeapon)
         for _, row in ipairs(DE_GREEN) do
             if itemLevel >= row[1] and itemLevel <= row[2] then
                 local dust, essence = row[10], row[11]
-                if isWeapon then dust, essence = essence, dust end -- Waffen geben vor allem Essenz
+                if isWeapon then dust, essence = essence, dust end -- weapons mostly give essence
                 add(row[3], dust, row[4], row[5])
                 add(row[6], essence, row[7], row[8])
                 add(row[9], row[12], 1, 1)
@@ -2388,14 +2388,14 @@ local function DisenchantName(key)
     return BT.LOCALE == "deDE" and mat[2] or mat[3]
 end
 
--- Waffen und Rüstung (grün und besser): alle Entzauber-Ergebnisse mit Chance und Menge, bei jedem
--- entzauberbaren Gegenstand. Benötigte Ergebnisse farbig mit Bedarf, die anderen grau.
+-- Weapons and armor (green and better): all disenchant results with chance and amount, for every
+-- disenchantable item. Needed results colored with demand, the others gray.
 local function AddDisenchantLines(tip, id)
     local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     if not (instant and get) then return end
     local ok, _, _, _, _, _, classID = pcall(instant, id)
-    if not ok or (classID ~= 2 and classID ~= 4) then return end -- nur Waffen und Rüstung
+    if not ok or (classID ~= 2 and classID ~= 4) then return end -- weapons and armor only
     local ok2, _, _, quality, itemLevel = pcall(get, id)
     if not ok2 or type(quality) ~= "number" or quality < 2 or quality > 4 or type(itemLevel) ~= "number" then return end
     local results = DE_ITEM[id] or DisenchantResults(quality, itemLevel, classID == 2)
@@ -2427,14 +2427,14 @@ local function HookItemTooltips()
         if key then
             AddNeedLines(tip, key)
         elseif id and IsTradeGood(id) then
-            -- Handwerksmaterial, das keine Route braucht: sagen, statt zu schweigen
+            -- crafting material that no route needs: say so instead of staying silent
             TrackerHeader(tip)
             tip:AddLine(L["Für keine Route gebraucht"], 0.6, 0.6, 0.6)
         elseif id then
             AddDisenchantLines(tip, id)
         end
     end
-    -- Gegner-Tooltips: das Spiel baut sie laufend neu auf. Sperre gegen Wiedereintritt, Zeilen nur einmal je Inhalt.
+    -- Mob tooltips: the game keeps rebuilding them. Lock against reentry, lines only once per content.
     local mobBusy, mobDone = false, false
     local function MobTooltip(tip, data)
         local name, unit, guid
@@ -2449,7 +2449,7 @@ local function HookItemTooltips()
         if guid == nil then guid = data and data.guid end
         if guid == nil and UnitGUID then guid = UnitGUID(unit) end
         if issecretvalue and issecretvalue(guid) then
-            -- geschützt: Name nur an sichere Spielfunktionen weitergeben, nie selbst lesen
+            -- protected: only pass the name to safe game functions, never read it ourselves
             if name == nil and UnitName then name = UnitName(unit) end
             local attached = SecretMob.Attach(tip, name)
             local entries = {}
@@ -2481,22 +2481,22 @@ local function HookItemTooltips()
         end
     end
 
-    -- Vorkommen in der Welt: Bleibt der Tooltip beim Wechsel von einem Vorkommen zum nächsten offen, kommt kein
-    -- OnShow mehr, nur neuer Inhalt. Deshalb zusätzlich nach jedem Setzen des Inhalts (TooltipDataProcessor) prüfen;
-    -- nodeDone verhindert doppelte Zeilen und wird mit jedem neuen Inhalt zurückgesetzt.
+    -- Nodes in the world: if the tooltip stays open when moving from one node to the next, no
+    -- OnShow comes anymore, only new content. Therefore also check after each content update (TooltipDataProcessor);
+    -- nodeDone prevents duplicate lines and is reset with each new content.
     local nodeDone = false
     local function AddNodeLines(tip, name, fromShow)
         if nodeDone or not BT.result then return end
         if tip.GetItem and tip:GetItem() then return end
         if tip.GetUnit and tip:GetUnit() then return end
         local owner = tip.GetOwner and tip:GetOwner()
-        if owner and window and owner.GetParent and owner:GetParent() == window.content then return end -- eigenes Fenster
+        if owner and window and owner.GetParent and owner:GetParent() == window.content then return end -- own window
         local line = _G.GameTooltipTextLeft1
         local text = Plain(name) or (line and Plain(line:GetText()))
         local list = text and ItemsOfNode(text)
         if not list then return end
         nodeDone = true
-        if BT.NoteNodeSeen then BT.NoteNodeSeen(text) end -- zum Dazulernen der Fundstelle beim Sammeln
+        if BT.NoteNodeSeen then BT.NoteNodeSeen(text) end -- for learning the node location while gathering
         local any = false
         for _, entry in ipairs(list) do
             local res = BT.result[entry.key]
@@ -2514,8 +2514,8 @@ local function HookItemTooltips()
             end
         end
         if not any and not gathered then tip:AddLine(L["Wird nicht mehr gebraucht"], 0.6, 0.6, 0.6) end
-        tip:AddLine(" ") -- Abstand zu den Zeilen anderer Addons (AllTheThings, Questie …) darunter
-        -- Größe nur auf dem OnShow-Weg anpassen; während der Verarbeitung des Inhalts macht das Spiel es selbst
+        tip:AddLine(" ") -- spacing to the lines of other addons (AllTheThings, Questie ...) below
+        -- adjust size only on the OnShow path; while processing the content the game does it itself
         if fromShow then tip:Show() end
     end
     GameTooltip:HookScript("OnTooltipCleared", function() nodeDone = false end)
@@ -2531,7 +2531,7 @@ local function HookItemTooltips()
     end
 end
 
--- Fügt hinter dem Chat-Link des aktiven Wegpunkts dessen Beschreibung als normalen Text ein.
+-- Inserts the description of the active waypoint as plain text after its chat link.
 local function IsWaypointLink(text, wp)
     for mapID, x, y in text:gmatch("worldmap:(%d+):(%d+):(%d+)") do
         if tonumber(mapID) == wp.m and math.abs(tonumber(x) - wp.x * 100) <= 30 and math.abs(tonumber(y) - wp.y * 100) <= 30 then
@@ -2542,7 +2542,7 @@ local function IsWaypointLink(text, wp)
     return ok and link ~= nil and text:find(link, 1, true) ~= nil
 end
 
-local handledLink = setmetatable({}, { __mode = "k" }) -- je Chatzeile: dieser Link wurde schon ergänzt
+local handledLink = setmetatable({}, { __mode = "k" }) -- per chat line: this link has already been extended
 local chatInfo = { boxes = 0 }
 
 local function CheckChatBox(box, source)
@@ -2560,14 +2560,14 @@ local function CheckChatBox(box, source)
     elseif handledLink[box] then
         chatInfo.result = "bereits ergänzt"
     else
-        handledLink[box] = true -- bleibt gesetzt, solange der Link dasteht: von Hand Gelöschtes kommt nicht wieder
+        handledLink[box] = true -- stays set as long as the link is there: manually deleted text does not come back
         local description = wp.name .. (wp.note and (" - " .. wp.note) or "")
         if text:find(description, 1, true) or #text + #description + 1 > 250 then
             chatInfo.result = "Text schon da oder zu lang"
             return
         end
         chatInfo.result = "ergänzt"
-        C_Timer.After(0, function() -- erst wenn das Einfügen des Links ganz durch ist
+        C_Timer.After(0, function() -- only once inserting the link is completely done
             local now = box:GetText() or ""
             if now:find("worldmap:", 1, true) and not now:find(description, 1, true) then box:Insert(" " .. description) end
         end)
@@ -2605,7 +2605,7 @@ local function HookChatBoxes()
     end
 end
 
--- /berufe mobdebug: zeigt, was der Gegner-Tooltip über den Gegner unter der Maus sieht.
+-- /berufe mobdebug: shows what the mob tooltip sees about the mob under the mouse.
 local function DebugValue(value)
     if issecretvalue and issecretvalue(value) then return "|cffff6666geschützt|r" end
     return tostring(value)
@@ -2650,9 +2650,9 @@ function BT.PrintChatDebug()
 end
 
 
--- ===== Berufsfenster des Spiels: Rezepte der aktiven Route markieren =====
--- Offene Schritte der aktiven Route aller Berufe, auffindbar über das hergestellte Item ("#ID") oder den Namen.
--- Der erste offene Schritt eines Berufs ist der aktuelle.
+-- ===== Game profession window: mark recipes of the active route =====
+-- Open steps of the active route of all professions, findable via the crafted item ("#ID") or the name.
+-- The first open step of a profession is the current one.
 local routeIndex, routeIndexKey = {}, nil
 local function NormalizeName(text) return (tostring(text):lower():gsub("[%p%s]", "")) end
 
@@ -2683,16 +2683,16 @@ function BT.RouteRecipeIndex()
     return index
 end
 
--- Routen-Eintrag zu einem Rezept des Berufsfensters (über das hergestellte Item, sonst den Namen).
+-- Route entry for a recipe of the profession window (via the crafted item, otherwise the name).
 function BT.RouteRecipeInfo(name, outputID)
     local index = BT.RouteRecipeIndex()
     return (outputID and index["#" .. outputID]) or (name and index[NormalizeName(name)]) or nil
 end
 
--- Tooltip-Zeilen: Routen-Abschnitt und je Material Bedarf, Bestand und wo es liegt.
+-- Tooltip lines: route section and per material demand, stock and where it is.
 function BT.AddRouteRecipeLines(tip, entry)
     local step = entry.step
-    -- Leerzeile nur als Trenner, wenn schon etwas im Tooltip steht (eigener Tooltip beginnt direkt mit dem Titel)
+    -- blank line only as a separator if the tooltip already has content (own tooltip starts directly with the title)
     local lines = tip.NumLines and tip:NumLines()
     if type(lines) ~= "number" or lines > 0 then tip:AddLine(" ") end
     tip:AddLine("BerufeTracker |cff999999(" .. BT.FilterLabel() .. ")|r", 1, 0.82, 0)
@@ -2720,7 +2720,7 @@ function BT.AddRouteRecipeLines(tip, entry)
     end
 end
 
--- Hergestelltes Item eines Rezepts (zwischengespeichert, die Abfrage ist nicht ganz billig).
+-- Crafted item of a recipe (cached, the query is not exactly cheap).
 local outputCache = {}
 local function RecipeOutput(recipeID)
     if not recipeID then return nil end
@@ -2743,7 +2743,7 @@ local function RecipeRowEnter(self, owner)
     if not entry then return end
     owner = owner or self
     local now = GetTime and GetTime() or 0
-    if rawget(self, "btEnterAt") == now and GameTooltip:IsOwned(owner) then return end -- schon von der anderen Stelle
+    if rawget(self, "btEnterAt") == now and GameTooltip:IsOwned(owner) then return end -- already from the other place
     self.btEnterAt = now
     if not GameTooltip:IsOwned(owner) then GameTooltip:SetOwner(owner, "ANCHOR_RIGHT") end
     BT.AddRouteRecipeLines(GameTooltip, entry)
@@ -2755,11 +2755,11 @@ local function RecipeRowLeave(self, owner)
     if rawget(self, "btEntry") and GameTooltip:IsOwned(owner or self) then GameTooltip:Hide() end
 end
 
--- Hover ohne eigene Fläche über der Zeile (eine Fläche hätte die Klicks geschluckt, die Zeile wäre nicht mehr
--- herstellbar): ein Wächter prüft nur, ob die Maus über einer markierten Zeile ist (rechts neben den Pfeilen für
--- die Skill-Chance, die ihren eigenen Tooltip haben), und zeigt dann den Tooltip. Läuft nur bei offenem Berufsfenster.
+-- Hover without an own frame over the row (a frame would have swallowed the clicks, the row would no longer be
+-- craftable): a watcher only checks whether the mouse is over a marked row (right of the arrows for
+-- the skill chance, which have their own tooltip), and then shows the tooltip. Runs only with the profession window open.
 local HOVER_LEFT = 22
-local watched = setmetatable({}, { __mode = "k" }) -- markierte Zeilen
+local watched = setmetatable({}, { __mode = "k" }) -- marked rows
 local hoverRow, watcher
 
 local function RowHovered(row)
@@ -2802,8 +2802,8 @@ local function EnsureHoverWatcher()
     end)
 end
 
--- Eine Zeile der Rezeptliste: die aktuelle Empfehlung bekommt einen feinen goldenen Rahmen, einen leicht
--- getönten Hintergrund und rechts die offene Anzahl.
+-- A row of the recipe list: the current recommendation gets a thin gold border, a slightly
+-- tinted background and the open count on the right.
 local function DecorateRecipeRow(frame, node)
     local data = node and node.GetData and node:GetData()
     local info = type(data) == "table" and data.recipeInfo
@@ -2822,7 +2822,7 @@ local function DecorateRecipeRow(frame, node)
             edges[#edges + 1] = tex
             return tex
         end
-        frame.btBar = Edge("TOPLEFT", "BOTTOMLEFT", false) -- linke Kante
+        frame.btBar = Edge("TOPLEFT", "BOTTOMLEFT", false) -- left edge
         Edge("TOPRIGHT", "BOTTOMRIGHT", false)
         Edge("TOPLEFT", "TOPRIGHT", true)
         Edge("BOTTOMLEFT", "BOTTOMRIGHT", true)
@@ -2830,12 +2830,12 @@ local function DecorateRecipeRow(frame, node)
         frame.btText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         frame.btText:SetPoint("RIGHT", -4, 0)
     end
-    -- Tooltip: das Spiel setzt die Hover-Skripte der Zeilen teils neu (wiederverwendete Zeilen); deshalb an der
-    -- Methode der Zeile (OnEnter/OnLeave aus dem Mixin) einhängen und zusätzlich am Skript, doppelt wird abgefangen.
+    -- Tooltip: the game partly resets the hover scripts of the rows (reused rows); therefore hook into the
+    -- row's method (OnEnter/OnLeave from the mixin) and additionally the script, duplicates are caught.
     if not rawget(frame, "btHooked") then
         frame.btHooked = true
         local onEnter, onLeave = rawget(frame, "OnEnter"), rawget(frame, "OnLeave")
-        local function Enter(self) RecipeRowEnter(self) end -- weitere Argumente (z. B. motion) nicht als Besitzer nehmen
+        local function Enter(self) RecipeRowEnter(self) end -- do not take further arguments (e.g. motion) as owner
         local function Leave(self) RecipeRowLeave(self) end
         if hooksecurefunc and type(onEnter) == "function" then pcall(hooksecurefunc, frame, "OnEnter", Enter) end
         if hooksecurefunc and type(onLeave) == "function" then pcall(hooksecurefunc, frame, "OnLeave", Leave) end
@@ -2845,7 +2845,7 @@ local function DecorateRecipeRow(frame, node)
     end
     profHook.rows = profHook.rows + 1
     local entry = type(info) == "table" and BT.RouteRecipeInfo(info.name, RecipeOutput(info.recipeID)) or nil
-    if entry and not entry.current then entry = nil end -- nur die aktuelle Empfehlung markieren
+    if entry and not entry.current then entry = nil end -- mark only the current recommendation
     frame.btEntry = entry
     if entry then
         profHook.marked = profHook.marked + 1
@@ -2869,7 +2869,7 @@ local function RecipeScrollBox()
     return type(box) == "table" and box or nil
 end
 
--- Alle sichtbaren Zeilen neu markieren (z. B. nach einer neuen Route).
+-- Re-mark all visible rows (e.g. after a new route).
 function BT.RefreshProfessionMarks()
     local box = RecipeScrollBox()
     if not (box and box.ForEachFrame and box.IsVisible and box:IsVisible()) then return end
@@ -2891,9 +2891,9 @@ local function HookProfessions()
     return ok
 end
 
--- Reiter am Berufsfenster (wie ATT): Die Seitenleiste ProfessionsFrameTabSideBar teilen sich mehrere Addons
--- (ATT legt sie an; wer zuerst kommt, legt sie an). Klick dockt das BerufeTracker-Fenster rechts ans Berufsfenster,
--- zeigt die Route und klappt den offenen Beruf auf; zweiter Klick oder Schließen des Berufsfensters gibt es frei.
+-- Tab at the profession window (like ATT): several addons share the side bar ProfessionsFrameTabSideBar
+-- (ATT creates it; whoever comes first creates it). Click docks the BerufeTracker window to the right of the profession window,
+-- shows the route and expands the open profession; a second click or closing the profession window releases it.
 local profTab, docked, dockSaved
 local function OpenProfessionKey()
     if C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo then
@@ -2915,13 +2915,13 @@ local function ATTLoaded()
     local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
     return loaded ~= nil and select(2, pcall(loaded, "AllTheThings")) == true
 end
--- Die gemeinsame Leiste legt BerufeTracker sofort beim Öffnen an (ATT nutzt eine vorhandene Leiste mit, das ist so
--- vorgesehen; ATT legt seinen Reiter oft erst an, wenn man einen Beruf anklickt - dann rückt unser Reiter nach).
+-- BerufeTracker creates the shared bar right away on opening (ATT reuses an existing bar, that is
+-- intended; ATT often creates its tab only when a profession is clicked - then our tab moves down).
 local attGiveUp = true
 local function SideBar()
     if not ProfessionsFrame then return nil end
-    -- Mit ATT: die Leiste baut ATT selbst beim ersten Öffnen (es richtet dabei die Forever-Berufssymbole an ihr aus);
-    -- legt man sie vorher an, entsteht der ATT-Reiter nicht. Also warten, bis ATT sie angelegt hat.
+    -- With ATT: ATT builds the bar itself on first opening (aligning the Forever profession icons to it);
+    -- if it is created beforehand, the ATT tab does not appear. So wait until ATT has created it.
     if not _G.ProfessionsFrameTabSideBar and ATTLoaded() and not attGiveUp then return nil end
     if not _G.ProfessionsFrameTabSideBar then
         local bar = CreateFrame("Frame", nil, ProfessionsFrame)
@@ -2944,7 +2944,7 @@ local function SetDocked(on)
     docked = on
     if profTab.SetChecked then pcall(profTab.SetChecked, profTab, on) end
     if on then
-        -- andere Reiter der Leiste (z. B. ATT) schließen, wie es die gemeinsame Leiste vorsieht
+        -- close other tabs of the bar (e.g. ATT), as the shared bar intends
         local mine = TabIndex(bar)
         for i, other in ipairs(bar.Tabs) do
             if bar.selTab == i and other ~= profTab then
@@ -2981,7 +2981,7 @@ local function SetDocked(on)
 end
 BT.SetProfessionsDocked = SetDocked
 
--- Position eines Rahmens (nil, wenn das Spiel keine Zahl liefert)
+-- position of a frame (nil if the game does not return a number)
 local function Edge(frame, method)
     local fn = type(frame) == "table" and frame[method]
     if type(fn) ~= "function" then return nil end
@@ -2989,7 +2989,7 @@ local function Edge(frame, method)
     return ok and type(value) == "number" and value or nil
 end
 
--- Unter den untersten sichtbaren Reiter der Leiste (Berufssymbole von WoW Forever, ATT …)
+-- Below the lowest visible tab of the bar (WoW Forever profession icons, ATT ...)
 local function PlaceProfTab()
     local bar = SideBar()
     if not (bar and profTab) then return end
@@ -2999,8 +2999,8 @@ local function PlaceProfTab()
         if type(f) == "table" then candidates[#candidates + 1] = f end
     end
     for _, other in ipairs(bar.Tabs) do if other ~= profTab and type(other) == "table" then candidates[#candidates + 1] = other end end
-    -- WoW Forever: freie Plätze = ausgeblendete Berufssymbole. ATT nimmt immer den ersten freien Platz (auch wenn sein
-    -- Reiter erst später entsteht); andere Addon-Reiter der Leiste je einen weiteren. Wir nehmen den Platz danach.
+    -- WoW Forever: free slots = hidden profession icons. ATT always takes the first free slot (even if its
+    -- tab is created later); other addon tabs of the bar one more each. We take the slot after that.
     local free = {}
     for _, n in ipairs({ "Overview", 1, 2, 3, 4, 5, 6, 7 }) do
         local f = ProfessionsFrame["Professions" .. n .. "Tab"]
@@ -3008,7 +3008,7 @@ local function PlaceProfTab()
     end
     local others = 0
     for _, other in ipairs(bar.Tabs) do if other ~= profTab and type(other) == "table" then others = others + 1 end end
-    -- nur tatsächlich vorhandene Reiter belegen Plätze (kommt ATTs Reiter später, rückt der Wächter nach)
+    -- only actually existing tabs occupy slots (if ATT's tab comes later, the watcher moves us)
     local reserved = others
     local slot = free[reserved + 1]
     if slot then
@@ -3031,8 +3031,8 @@ local function PlaceProfTab()
     end
 end
 
--- Eintrag in der Leiste sichern und Position nachziehen (siehe Wächter in CreateProfTab)
-function BT.SetProfessionsTabGiveUp(v) attGiveUp = v end -- für Tests
+-- secure the entry in the bar and update the position (see watcher in CreateProfTab)
+function BT.SetProfessionsTabGiveUp(v) attGiveUp = v end -- for tests
 function BT.KeepProfessionsTab()
     local current = SideBar()
     if not (current and profTab) then return end
@@ -3045,7 +3045,7 @@ end
 
 local function CreateProfTab()
     if profTab then
-        -- Leiste neu angelegt (z. B. von einem anderen Addon): dort eintragen
+        -- bar newly created (e.g. by another addon): register there
         local bar = SideBar()
         if bar and not TabIndex(bar) then
             bar.Tabs[#bar.Tabs + 1] = profTab
@@ -3088,9 +3088,9 @@ local function CreateProfTab()
     if profTab.SetChecked then pcall(profTab.SetChecked, profTab, false) end
     bar.Tabs[#bar.Tabs + 1] = profTab
     ProfessionsFrame:HookScript("OnShow", PlaceProfTab)
-    -- ATT legt seinen Reiter teils erst nach dem Öffnen an und schreibt ihn fest auf Platz 1 der Leiste (überschreibt
-    -- dort einen anderen Eintrag): solange das Berufsfenster offen ist, alle 0,5 s wieder eintragen und unter den
-    -- untersten anderen Reiter rücken, damit nichts übereinander liegt
+    -- ATT sometimes creates its tab only after opening and writes it hard into slot 1 of the bar (overwriting
+    -- another entry there): as long as the profession window is open, re-register every 0.5 s and move below the
+    -- lowest other tab so nothing overlaps
     local keeper = CreateFrame("Frame", nil, ProfessionsFrame)
     local wait = 0
     keeper:SetScript("OnUpdate", function(_, delta)
@@ -3106,7 +3106,7 @@ local function CreateProfTab()
 end
 BT.CreateProfessionsTab = CreateProfTab
 
--- Reiter anlegen, sobald die Leiste da ist (mit ATT erst nach dessen Aufbau): beim Öffnen und kurz danach erneut
+-- create the tab as soon as the bar exists (with ATT only after it is built): on opening and again shortly after
 local retryHooked
 local function TryProfTab()
     if not ProfessionsFrame then return end
@@ -3126,7 +3126,7 @@ end
 function BT.InitProfessionsHook()
     TryProfTab()
     if HookProfessions() and profTab then return end
-    -- Das Berufsfenster wird erst bei Bedarf geladen
+    -- The profession window is loaded on demand only
     local loader = CreateFrame("Frame")
     loader:RegisterEvent("ADDON_LOADED")
     loader:RegisterEvent("TRADE_SKILL_SHOW")
@@ -3170,7 +3170,7 @@ function BT.InitUI()
     HookChatBoxes()
     BT.InitProfessionsHook()
     EnsureMapLabel()
-    if not mapLabel then -- die Weltkarte wird teils erst bei Bedarf geladen
+    if not mapLabel then -- the world map is partly loaded on demand only
         local loader = CreateFrame("Frame")
         loader:RegisterEvent("ADDON_LOADED")
         loader:SetScript("OnEvent", function(self, _, name)
@@ -3180,5 +3180,5 @@ function BT.InitUI()
             end
         end)
     end
-    C_Timer.After(2, BT.ShowWaypointLabel) -- nach einem Reload ist der Wegpunkt erst etwas später bekannt
+    C_Timer.After(2, BT.ShowWaypointLabel) -- after a reload the waypoint is known only somewhat later
 end

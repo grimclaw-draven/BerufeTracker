@@ -1,4 +1,4 @@
--- BerufeTracker: Preise aus dem Auktionshaus-Scan und von Händlern.
+-- BerufeTracker: prices from the auction house scan and from vendors.
 local _, BT = ...
 
 local BATCH_SIZE, ANSWER_WAIT, MAX_TRIES = 30, 4, 3
@@ -9,7 +9,7 @@ BT.ID_TO_KEY = {}
 for key, item in pairs(BT.ITEMS) do
     if item.id then BT.ID_TO_KEY[item.id] = key end
 end
--- Rezept-Items mitscannen (für den Guide "Günstigster Weg")
+-- Also scan recipe items (for the guide "Günstigster Weg")
 for slug, recipe in pairs(BT.COSTS and BT.COSTS.recipe or {}) do
     if recipe.id and not BT.ID_TO_KEY[recipe.id] then BT.ID_TO_KEY[recipe.id] = slug end
 end
@@ -28,8 +28,8 @@ local function Entry(key)
     return entry
 end
 
--- Günstigster bekannter Preis pro Stück: Kupfer, Quelle, Zeitpunkt.
--- Gleiche Preise wie die Guides: Händler nur mit unbegrenztem Vorrat (gescannt oder aus den Daten), sonst AH.
+-- Cheapest known price per unit: copper, source, timestamp.
+-- Same prices as the guides: vendors only with unlimited stock (scanned or from the data), otherwise AH.
 function BT.Price(key)
     local entry = (BT.db and BT.db.prices[key]) or {}
     local data = BT.COSTS and BT.COSTS.vendor and BT.COSTS.vendor[key]
@@ -41,7 +41,7 @@ function BT.Price(key)
     return nil
 end
 
--- Geldbetrag mit Münzsymbolen wie bei Bagnon/Blizzard: "3 (Gold) 9 (Silber) 85 (Kupfer)", leere Stellen entfallen.
+-- Money amount with coin icons like Bagnon/Blizzard: "3 (gold) 9 (silver) 85 (copper)", empty places are omitted.
 local COIN = {
     gold = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t",
     silver = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t",
@@ -94,7 +94,7 @@ local function NextBatch(batch)
     C_Timer.After(0, Send)
 end
 
--- Ohne Antwort oder bei einer fremden Suche: die Anfrage nochmal stellen, nach MAX_TRIES überspringen.
+-- No answer or a foreign search: send the request again, skip after MAX_TRIES.
 local function Retry(batch)
     if batch.tries >= MAX_TRIES then
         NextBatch(batch)
@@ -139,7 +139,7 @@ local function ReadBrowse()
     list = ok and type(list) == "table" and list or {}
     for _, result in ipairs(list) do
         local id = type(result.itemKey) == "table" and result.itemKey.itemID
-        if not batch.set[id] then -- Antwort auf eine andere Suche, z. B. die Favoriten des AH-Fensters
+        if not batch.set[id] then -- answer to a different search, e.g. the favorites of the AH window
             Retry(batch)
             return
         end
@@ -208,7 +208,7 @@ local function ScanMerchant()
             if type(price) == "number" and price > 0 then
                 local entry = Entry(key)
                 entry.vendor, entry.vendorTs = price / math.max(1, stack or 1), now
-                -- begrenzter Vorrat (z. B. 1×): zählt im Guide "Günstigster Weg" nicht als Händlerquelle
+                -- limited stock (e.g. 1x): does not count as a vendor source in the guide "Günstigster Weg"
                 entry.vendorLim = (type(available) == "number" and available >= 0) or nil
             end
         end

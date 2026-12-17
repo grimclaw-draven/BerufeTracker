@@ -1,4 +1,4 @@
--- BerufeTracker: Sprachen. Schlüssel ist der deutsche Text; fehlt eine Übersetzung, gilt Englisch, sonst der Schlüssel.
+-- BerufeTracker: languages. The key is the German text; if a translation is missing, English applies, else the key.
 local _, BT = ...
 
 local locale = GetLocale and GetLocale() or "enUS"
@@ -16,14 +16,14 @@ BT.L = setmetatable({}, {
     end,
 })
 
--- Fertigkeits-IDs des Spiels -> Beruf (gleich in jeder Sprache)
+-- Game skill line IDs -> profession (same in every language)
 BT.SKILL_LINES = {
     [171] = "alchemy", [164] = "blacksmithing", [333] = "enchanting", [202] = "engineering",
     [182] = "herbalism", [165] = "leatherworking", [186] = "mining", [393] = "skinning",
     [197] = "tailoring", [185] = "cooking", [129] = "first-aid", [356] = "fishing",
 }
 
--- Berufsnamen je Sprache (Deutsch steht in den Daten)
+-- Profession names per language (German is in the data)
 BT.PROF_NAMES = {
     alchemy = { enUS = "Alchemy", frFR = "Alchimie", esES = "Alquimia", esMX = "Alquimia", ptBR = "Alquimia", ruRU = "Алхимия", koKR = "연금술", zhCN = "炼金术", zhTW = "鍊金術", itIT = "Alchimia" },
     blacksmithing = { enUS = "Blacksmithing", frFR = "Forge", esES = "Herrería", esMX = "Herrería", ptBR = "Ferraria", ruRU = "Кузнечное дело", koKR = "대장기술", zhCN = "锻造", zhTW = "鍛造", itIT = "Forgiatura" },

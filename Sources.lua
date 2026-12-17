@@ -1,4 +1,4 @@
--- Generiert aus QuestieDB: wo es die Materialien gibt (Händler, Vorkommen, Beute).
+-- Generated from QuestieDB: where to get the materials (vendors, nodes, loot).
 local _, BT = ...
 BT.VENDORS = {
   [66]={id=66,n="Tharynn Bouden",f="A",m=1429,x=41.8,y=67.2},
@@ -642,7 +642,7 @@ BT.SOURCES = {
   ["wooden-stock"]={v={960,989,1148,1286,1456,2225,2381,2393,2682,2684,2687,2688,2810,2821,3133,3367,3413,3495,3779,3954,3955,4229,4453,4561,4587,4775,4877,4897,5100,5135,5163,5519,5817,6301,6730,6777,7947,8145,8363,8678,8679,8934,9544,9636,11185,11189,12022,12028,12245,12941,12957,12958,14637,15179,252020,260559,260565}},
   ["wool-cloth"]={h="Beute von humanoiden Gegnern, Stufe %s",ha="15–25"},
 }
--- je Gegner: {Material, Chance in %, Menge von, Menge bis, Kürschnern}
+-- per creature: {material, chance in %, amount from, amount to, skinning}
 BT.MOB_DROPS = {
   [3]={{"nightcrawlers",26.7,1,1},{"wool-cloth",24.4,1,2},{"linen-cloth",11.9,1,3},{"silk-cloth",4.6,1,1}},
   [40]={{"linen-cloth",29,1,2},{"rough-stone",1.7,1,1},{"copper-ore",1.6,1,1}},
