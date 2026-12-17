@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- Actualizado para WoW Forever 1.60.2 (también figura para 1.60.2 en CurseForge)
+- Banco: lo que se saca para otro personaje ya no se ofrece una y otra vez; lo sacado completa las pilas existentes en las bolsas en lugar de crear nuevas
+- Correo: las barras y otros productos intermedios ahora también se sugieren a personajes que no pueden fabricarlos (p. ej. barras de cobre para un personaje sin Minería)
+- Minería: al hacer clic en una barra de la ruta o de la lista de materiales se abre la fundición
+- «Ruta calculada más barata»: los materiales sobrantes que ninguna ruta necesita se usan para algunas fabricaciones extra cuando compensa («Intento con existencias»); la descripción muestra la probabilidad de un punto de habilidad y los valores
+- Las pociones de sanación descoloridas no las enseña el instructor: marcadas como «Falta la receta», la descripción y un clic muestran quién las enseña
+
 ## 1.8.0
 
 - Pestaña Personajes agrupada por facción: tu facción arriba («cuentan»), luego la otra con su propio encabezado; personajes por nivel y después los bancos de hermandad de cada facción

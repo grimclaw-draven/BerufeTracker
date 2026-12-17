@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- Mis à jour pour WoW Forever 1.60.2 (également indiqué pour 1.60.2 sur CurseForge)
+- Banque : ce qui a été retiré pour un autre personnage n'est plus proposé encore et encore ; les objets retirés complètent les piles existantes dans les sacs au lieu d'en créer de nouvelles
+- Courrier : les barres et autres produits intermédiaires sont désormais proposés aux personnages qui ne peuvent pas les fabriquer eux-mêmes (p. ex. des barres de cuivre pour un personnage sans Minage)
+- Minage : un clic sur une barre dans le parcours ou la liste des composants ouvre la fonte
+- « Chemin calculé le moins cher » : les composants restants dont aucun parcours n'a plus besoin servent à quelques fabrications supplémentaires quand cela vaut la peine (« Essai avec le stock ») ; l'infobulle indique la chance d'un point de compétence et les valeurs
+- Les potions de soins décolorées ne sont pas enseignées par le maître : marquées « Recette manquante », l'infobulle et un clic indiquent qui les enseigne
+
 ## 1.8.0
 
 - Onglet Personnages regroupé par faction : votre faction en haut (« comptent »), puis l'autre sous son propre titre ; personnages triés par niveau, puis les banques de guilde de chaque faction

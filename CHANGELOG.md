@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- Updated for WoW Forever 1.60.2 (also listed for 1.60.2 on CurseForge)
+- Bank: items taken out for another character are no longer offered again and again; taken items fill up existing stacks in your bags instead of starting new ones
+- Mail: bars and other intermediate products are now suggested for characters who cannot make them themselves (e.g. copper bars for a character without Mining)
+- Mining: clicking a bar in the route or material list opens smelting
+- "Cheapest calculated route": leftover materials that no route needs any more are used for a few extra crafts when it is worth it ("Try with stock"); the tooltip shows the chance of a skill point and the values
+- Discolored healing potions are not taught by the trainer: marked as "Recipe missing", the tooltip and a click show who teaches them
+
 ## 1.8.0
 
 - Characters tab grouped by faction: your faction on top ("count"), then the other faction under its own heading; characters sorted by level, then the guild banks of each faction

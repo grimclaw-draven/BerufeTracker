@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- Atualizado para WoW Forever 1.60.2 (também listado para 1.60.2 no CurseForge)
+- Banco: o que foi retirado para outro personagem não é mais oferecido repetidamente; os itens retirados completam pilhas existentes nas bolsas em vez de criar novas
+- Correio: barras e outros produtos intermediários agora também são sugeridos a personagens que não podem fabricá-los (p. ex. barras de cobre para um personagem sem Mineração)
+- Mineração: clicar em uma barra na rota ou na lista de materiais abre a fundição
+- "Caminho calculado mais barato": materiais restantes que nenhuma rota usa mais são aproveitados em algumas fabricações extras quando vale a pena ("Tentativa com estoque"); a dica mostra a chance de um ponto de perícia e os valores
+- As poções de cura descoloridas não são ensinadas pelo instrutor: marcadas como "Falta a receita", a dica e um clique mostram quem as ensina
+
 ## 1.8.0
 
 - Aba Personagens agrupada por facção: sua facção no topo ("contam"), depois a outra com título próprio; personagens por nível e depois os bancos de guilda de cada facção

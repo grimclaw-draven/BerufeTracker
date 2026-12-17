@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- Aggiornato per WoW Forever 1.60.2 (su CurseForge indicato anche per 1.60.2)
+- Banca: ciò che è stato prelevato per un altro personaggio non viene più proposto di continuo; gli oggetti prelevati completano le pile già presenti nelle borse invece di crearne di nuove
+- Posta: barre e altri prodotti intermedi ora vengono proposti anche ai personaggi che non possono crearli da sé (ad es. barre di rame per un personaggio senza Estrazione)
+- Estrazione: un clic su una barra nel percorso o nella lista dei materiali apre la fusione
+- "Percorso calcolato più economico": i materiali avanzati che nessun percorso usa più servono per qualche creazione in più quando conviene ("Tentativo con le scorte"); il suggerimento mostra la probabilità di un punto abilità e i valori
+- Le pozioni curative scolorite non le insegna l'istruttore: segnate come "Ricetta mancante", il suggerimento e un clic mostrano chi le insegna
+
 ## 1.8.0
 
 - Scheda Personaggi raggruppata per fazione: la tua fazione in alto («contano»), poi l'altra con un proprio titolo; personaggi per livello, poi le banche di gilda di ogni fazione

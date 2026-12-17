@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- Für WoW Forever 1.60.2 aktualisiert (auf CurseForge auch für 1.60.2 eingetragen)
+- Bank: Für einen anderen Charakter Entnommenes wird nicht mehr immer wieder angeboten; Entnommenes füllt vorhandene Stapel in den Taschen auf, statt neue anzulegen
+- Post: Barren und andere Zwischenprodukte werden jetzt auch Charakteren vorgeschlagen, die sie nicht selbst herstellen können (z. B. Kupferbarren für einen Charakter ohne Bergbau)
+- Bergbau: Klick auf einen Barren in der Route oder Materialliste öffnet das Verhütten
+- „Günstigster berechneter Weg“: Übriges Material, das kein Weg mehr braucht, wird für ein paar zusätzliche Herstellungen genutzt, wenn es sich lohnt („Versuch mit Vorrat“); der Tooltip zeigt die Chance auf einen Skillpunkt und die Werte
+- Verfärbte Heiltränke lehrt nicht der Lehrer: markiert als „Rezept fehlt“, Tooltip und Klick zeigen, wer sie lehrt
+
 ## 1.8.0
 
 - Tab Charaktere nach Fraktion gruppiert: eigene Fraktion oben („zählt mit“), darunter die andere mit eigener Überschrift; Charaktere nach Stufe, danach die Gildenbanken je Fraktion
