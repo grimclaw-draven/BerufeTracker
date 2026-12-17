@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Scheda Personaggi raggruppata per fazione: la tua fazione in alto («contano»), poi l'altra con un proprio titolo; personaggi per livello, poi le banche di gilda di ogni fazione
+- Ogni personaggio ha uno sfondo nel colore della fazione e lo stendardo di fazione (banche di gilda: un tabarro)
+- I menu di selezione (guida, filtro) usano la cornice del gioco e lo sfondo della finestra, con righe alternate
+
 ## 1.7.1
 
 - Posta: il destinatario viene ora inserito con il nome completo, cognome compreso, così la lettera arriva

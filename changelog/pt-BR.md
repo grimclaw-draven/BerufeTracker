@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Aba Personagens agrupada por facção: sua facção no topo ("contam"), depois a outra com título próprio; personagens por nível e depois os bancos de guilda de cada facção
+- Cada personagem tem fundo na cor da facção e o estandarte da facção (bancos de guilda: um tabardo)
+- Os menus de seleção (guia, filtro) usam a moldura do jogo e o fundo da janela, com linhas alternadas
+
 ## 1.7.1
 
 - Correio: o destinatário agora é preenchido com o nome completo, incluindo o sobrenome, para a carta chegar

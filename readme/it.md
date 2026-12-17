@@ -40,7 +40,7 @@ Per **WoW Forever**, nella lingua del tuo client di gioco: inglese, tedesco, fra
 - **Banca e posta** (scheda Impostazioni, «Aiuto in banca e alla cassetta postale», disattivato per impostazione predefinita): in banca, «Prendi dalla banca» elenca ciò che serve ancora a questo personaggio per le sue professioni e, per ogni altro personaggio, ciò che gli serve e che hai in più nella tua banca; «Prendi tutto il necessario» lo mette nelle borse. Alla cassetta postale, «Posta ai tuoi personaggi» elenca ciò che serve ancora agli altri tuoi personaggi e che hai in più nelle borse; «Allega per …» inserisce il destinatario con il nome completo e lo allega, tutto insieme o un solo materiale; lo spedisci con «Invia» (con «Invia posta automaticamente», «Invia a …» lo spedisce subito). Ciò che invii conta subito per il destinatario. Durante l'operazione il pulsante diventa «Ferma».
 
 **Finestra**
-- Scheda Personaggi: livello, gilda, oro, professioni e materiali di ogni personaggio; le banche di gilda seguono i personaggi della loro gilda. Scegli di chi conta la scorta.
+- Scheda Personaggi: livello, gilda, oro, professioni e materiali di ogni personaggio; raggruppati per fazione (la tua in alto, poi l’altra), in ciascuna i personaggi per livello e poi le loro banche di gilda, con colore e stendardo della fazione. Scegli di chi conta la scorta.
 - La finestra si può ridimensionare; le professioni aperte vengono ricordate per personaggio.
 
 ## Utilizzo

@@ -40,7 +40,7 @@ Für **WoW Forever**, in der Sprache deines Spiel-Clients: Englisch, Deutsch, Fr
 - **Bank und Post** (Tab Einstellungen, „Hilfe an Bank und Briefkasten“, standardmäßig aus): An der Bank listet „Aus der Bank holen“, was dieser Charakter für seine Berufe noch braucht und, je anderem Charakter, was er braucht und du in deiner Bank übrig hast; „Alles Benötigte entnehmen“ legt es in die Taschen. Am Briefkasten listet „Post an deine Charaktere“, was deine anderen Charaktere noch brauchen und du in den Taschen übrig hast; „Für … anhängen“ trägt den Empfänger mit vollem Namen ein und hängt es an, alles auf einmal oder ein einzelnes Material; abschicken mit „Senden“ (mit „Post automatisch abschicken“ schickt „An … senden“ es gleich ab). Verschicktes zählt sofort beim Empfänger. Während es läuft, wird der Knopf zu „Stopp“.
 
 **Fenster**
-- Tab Charaktere: Stufe, Gilde, Gold, Berufe und Materialien jedes Charakters; Gildenbanken stehen in der Reihenfolge der Charaktere ihrer Gilde. Du wählst, wessen Bestand mitzählt.
+- Tab Charaktere: Stufe, Gilde, Gold, Berufe und Materialien jedes Charakters; nach Fraktion gruppiert (eigene oben, dann die andere), je Fraktion die Charaktere nach Stufe und danach ihre Gildenbanken, mit Fraktionsfarbe und Banner. Du wählst, wessen Bestand mitzählt.
 - Das Fenster lässt sich in der Größe ändern; aufgeklappte Berufe merkt es sich je Charakter.
 
 ## Bedienung

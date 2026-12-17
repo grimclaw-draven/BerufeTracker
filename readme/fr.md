@@ -40,7 +40,7 @@ Pour **WoW Forever**, dans la langue de votre client de jeu : anglais, allemand,
 - **Banque et courrier** (onglet Options, « Aide à la banque et à la boîte aux lettres », désactivé par défaut) : à la banque, « Prendre à la banque » liste ce dont ce personnage a encore besoin pour ses métiers et, pour chaque autre personnage, ce dont il a besoin et que vous avez en trop dans votre banque ; « Prendre tout le nécessaire » le place dans vos sacs. À la boîte aux lettres, « Courrier à vos personnages » liste ce dont vos autres personnages ont encore besoin et que vous avez en trop dans vos sacs ; « Joindre pour … » indique le destinataire avec son nom complet et le joint, tout d'un coup ou un seul matériau ; vous l'envoyez avec « Envoyer » (avec « Envoyer le courrier automatiquement », « Envoyer à … » l'envoie aussitôt). Les matériaux envoyés comptent aussitôt chez le destinataire. Pendant l'opération, le bouton devient « Arrêter ».
 
 **Fenêtre**
-- Onglet Personnages : niveau, guilde, or, métiers et matériaux de chaque personnage ; les banques de guilde suivent les personnages de leur guilde. Vous choisissez quels stocks comptent.
+- Onglet Personnages : niveau, guilde, or, métiers et matériaux de chaque personnage ; regroupés par faction (la vôtre en haut, puis l’autre), dans chacune les personnages par niveau puis leurs banques de guilde, avec couleur et bannière de faction. Vous choisissez quels stocks comptent.
 - La fenêtre est redimensionnable ; les métiers dépliés sont mémorisés par personnage.
 
 ## Utilisation

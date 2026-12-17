@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Characters tab grouped by faction: your faction on top ("count"), then the other faction under its own heading; characters sorted by level, then the guild banks of each faction
+- Each character has a background in faction color and the faction banner (guild banks: a guild tabard)
+- Selection menus (guide, filter) use the game's frame and the window background, with alternating rows
+
 ## 1.7.1
 
 - Mail: the recipient is now filled in with the full name including surname, so the letter reaches your character

@@ -40,7 +40,7 @@ Para **WoW Forever**, en el idioma de tu cliente de juego: inglés, alemán, fra
 - **Banco y correo** (pestaña Opciones, «Ayuda en el banco y el buzón», desactivado por defecto): en el banco, «Sacar del banco» muestra lo que este personaje aún necesita para sus profesiones y, por cada otro personaje, lo que necesita y a ti te sobra en el banco; «Sacar todo lo necesario» lo pasa a tus bolsas. En el buzón, «Correo a tus personajes» muestra lo que tus otros personajes aún necesitan y a ti te sobra en las bolsas; «Adjuntar para …» pone el destinatario con nombre completo y lo adjunta, todo de una vez o un solo material; lo envías con «Enviar» (con «Enviar correo automáticamente», «Enviar a …» lo envía al momento). Lo enviado cuenta enseguida para el destinatario. Mientras funciona, el botón pasa a ser «Detener».
 
 **Ventana**
-- Pestaña Personajes: nivel, hermandad, oro, profesiones y materiales de cada personaje; los bancos de hermandad siguen a los personajes de su hermandad. Tú eliges qué inventario cuenta.
+- Pestaña Personajes: nivel, hermandad, oro, profesiones y materiales de cada personaje; agrupados por facción (la tuya arriba, luego la otra), en cada una los personajes por nivel y después sus bancos de hermandad, con color y estandarte de facción. Tú eliges qué inventario cuenta.
 - La ventana se puede redimensionar; las profesiones desplegadas se recuerdan por personaje.
 
 ## Uso

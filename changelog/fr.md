@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Onglet Personnages regroupé par faction : votre faction en haut (« comptent »), puis l'autre sous son propre titre ; personnages triés par niveau, puis les banques de guilde de chaque faction
+- Chaque personnage a un fond aux couleurs de sa faction et la bannière de faction (banques de guilde : un tabard)
+- Les menus de sélection (guide, filtre) utilisent le cadre du jeu et le fond de la fenêtre, avec des lignes alternées
+
 ## 1.7.1
 
 - Courrier : le destinataire est maintenant indiqué avec son nom complet, nom de famille compris, pour que la lettre arrive

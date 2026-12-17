@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Pestaña Personajes agrupada por facción: tu facción arriba («cuentan»), luego la otra con su propio encabezado; personajes por nivel y después los bancos de hermandad de cada facción
+- Cada personaje tiene un fondo del color de su facción y el estandarte de facción (bancos de hermandad: un tabardo)
+- Los menús de selección (guía, filtro) usan el marco del juego y el fondo de la ventana, con filas alternas
+
 ## 1.7.1
 
 - Correo: el destinatario se pone ahora con el nombre completo, apellido incluido, para que la carta llegue

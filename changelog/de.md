@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- Tab Charaktere nach Fraktion gruppiert: eigene Fraktion oben („zählt mit“), darunter die andere mit eigener Überschrift; Charaktere nach Stufe, danach die Gildenbanken je Fraktion
+- Jeder Charakter mit Hintergrund in Fraktionsfarbe und Fraktionsbanner (Gildenbanken: Wappenrock)
+- Auswahlmenüs (Guide, Filter) mit dem Rahmen des Spiels und dem Fensterhintergrund, Zeilen abwechselnd abgesetzt
+
 ## 1.7.1
 
 - Post: Der Empfänger wird jetzt mit vollem Namen samt Nachnamen eingetragen, damit der Brief ankommt

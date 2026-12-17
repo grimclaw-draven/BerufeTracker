@@ -40,7 +40,7 @@ For **WoW Forever**, in the language of your game client: English, German, Frenc
 - **Bank and mail** (Settings tab, "Help at bank and mailbox", off by default): at the bank, "Take from the bank" lists what this character still needs for their professions and, per other character, what they need and you have to spare in your bank; "Take everything needed" moves it into your bags. At the mailbox, "Mail to your characters" lists what your other characters still need and you have to spare in your bags; "Attach for …" fills in the recipient with full name and attaches it, everything at once or a single material; you send it with "Send" (with "Mail automatically" on, "Send to …" sends it right away). Sent materials count for the recipient right away. While it runs, the button turns into "Stop".
 
 **Window**
-- Characters tab: level, guild, gold, professions and materials of every character; guild banks follow the characters of their guild. Choose whose stock counts.
+- Characters tab: level, guild, gold, professions and materials of every character; grouped by faction (your faction on top, then the other one), each with characters by level and then their guild banks, with faction color and banner. Choose whose stock counts.
 - The window can be resized; expanded professions are remembered per character.
 
 ## Usage

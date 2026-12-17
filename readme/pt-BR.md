@@ -40,7 +40,7 @@ Para **WoW Forever**, no idioma do seu cliente de jogo: inglês, alemão, franc�
 - **Banco e correio** (aba Configurações, "Ajuda no banco e na caixa de correio", desligado por padrão): no banco, "Retirar do banco" lista o que este personagem ainda precisa para as profissões e, para cada outro personagem, o que ele precisa e você tem sobrando no banco; "Retirar tudo o que é necessário" coloca nas bolsas. Na caixa de correio, "Correio para seus personagens" lista o que seus outros personagens ainda precisam e você tem sobrando nas bolsas; "Anexar para …" preenche o destinatário com o nome completo e anexa, tudo de uma vez ou um único material; você envia com "Enviar" (com "Enviar correio automaticamente", "Enviar para …" envia na hora). O que foi enviado conta na hora para o destinatário. Enquanto roda, o botão vira "Parar".
 
 **Janela**
-- Aba Personagens: nível, guilda, ouro, profissões e materiais de cada personagem; os bancos de guilda seguem os personagens da guilda. Você escolhe qual estoque conta.
+- Aba Personagens: nível, guilda, ouro, profissões e materiais de cada personagem; agrupados por facção (a sua no topo, depois a outra), em cada uma os personagens por nível e depois os bancos de guilda, com cor e estandarte da facção. Você escolhe qual estoque conta.
 - A janela pode ser redimensionada; as profissões expandidas são lembradas por personagem.
 
 ## Uso
