@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- Weltkarte: Teilen sich mehrere Erzarten eine Fundstelle, liegt jetzt die nützlichste Farbe oben (oranges Kupfer wird nicht mehr von rotem Zinn verdeckt)
+
 ## 1.8.1
 
 - Für WoW Forever 1.60.2 aktualisiert (auf CurseForge auch für 1.60.2 eingetragen)

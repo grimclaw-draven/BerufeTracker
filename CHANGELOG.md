@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- World map: where several ore types share a spawn spot, the most useful color is now drawn on top (orange copper is no longer hidden under red tin)
+
 ## 1.8.1
 
 - Updated for WoW Forever 1.60.2 (also listed for 1.60.2 on CurseForge)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- Mapa del mundo: cuando varios minerales comparten un punto de aparición, el color más útil se dibuja ahora encima (el cobre naranja ya no queda oculto bajo el estaño rojo)
+
 ## 1.8.1
 
 - Actualizado para WoW Forever 1.60.2 (también figura para 1.60.2 en CurseForge)

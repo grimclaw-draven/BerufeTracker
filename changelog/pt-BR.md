@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- Mapa-múndi: quando vários minérios compartilham um ponto de surgimento, a cor mais útil agora fica por cima (o cobre laranja não fica mais escondido sob o estanho vermelho)
+
 ## 1.8.1
 
 - Atualizado para WoW Forever 1.60.2 (também listado para 1.60.2 no CurseForge)

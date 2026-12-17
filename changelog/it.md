@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- Mappa del mondo: quando più minerali condividono un punto di comparsa, il colore più utile ora viene disegnato sopra (il rame arancione non è più nascosto sotto lo stagno rosso)
+
 ## 1.8.1
 
 - Aggiornato per WoW Forever 1.60.2 (su CurseForge indicato anche per 1.60.2)

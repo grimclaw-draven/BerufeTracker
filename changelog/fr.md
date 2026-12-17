@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- Carte du monde : quand plusieurs minerais partagent un point d'apparition, la couleur la plus utile est désormais dessinée au-dessus (le cuivre orange n'est plus caché sous l'étain rouge)
+
 ## 1.8.1
 
 - Mis à jour pour WoW Forever 1.60.2 (également indiqué pour 1.60.2 sur CurseForge)
