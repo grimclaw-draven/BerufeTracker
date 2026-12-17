@@ -1004,6 +1004,8 @@ end
 -- Remaining crafts: estimated by recipe color and chance per skill point (BT.StepCrafts), computed the same for
 -- every guide. BT.useGuideCounts (tests only) uses the guide's number instead.
 local function RemainingCrafts(step, skill)
+    -- a try with leftover stock (own computed ways): open as long as the skill has not moved on
+    if step.try then return skill <= step.f and step.c or 0 end
     if skill >= step.t then return 0 end
     if BT.StepCrafts and not BT.useGuideCounts then
         local sum = 0

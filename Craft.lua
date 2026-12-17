@@ -18,7 +18,65 @@ end
 local SKILL_LINE = {}
 for id, key in pairs(BT.SKILL_LINES or {}) do SKILL_LINE[key] = id end
 
--- Find the template (BT.RECIPE_TEMPLATES) for a route step or a material
+-- Mining smelting is not part of BT.ALLREC (gathering professions are left out of the computed guides), so clicks on
+-- bars need their own templates. Spell, output item and colors from the Forever game data (SkillLineAbility 186);
+-- l = learnable from (Classic trainer levels, Forever-only bars: their yellow level), y = yellow, g = gray.
+-- auto = learned automatically with Mining.
+local SMELTING = {
+    { en = "Copper Bar", spell = 2657, item = 2840, l = 1, y = 25, g = 70, auto = true },
+    { en = "Tin Bar", spell = 3304, item = 3576, l = 65, y = 65, g = 75 },
+    { en = "Bronze Bar", spell = 2659, item = 2841, l = 65, y = 65, g = 115 },
+    { en = "Silver Bar", spell = 2658, item = 2842, l = 75, y = 100, g = 125 },
+    { en = "Iron Bar", spell = 3307, item = 3575, l = 125, y = 130, g = 140 },
+    { en = "Gold Bar", spell = 3308, item = 3577, l = 155, y = 170, g = 185 },
+    { en = "Steel Bar", spell = 3569, item = 3859, l = 165, y = 165, g = 165 },
+    { en = "Mithril Bar", spell = 10097, item = 3860, l = 175, y = 175, g = 175 },
+    { en = "Truesilver Bar", spell = 10098, item = 6037, l = 230, y = 230, g = 230 },
+    { en = "Dark Iron Bar", spell = 14891, item = 11371, l = 230, y = 230, g = 230 },
+    { en = "Thorium Bar", spell = 16153, item = 12359, l = 250, y = 250, g = 250 },
+    { en = "Azerothium Bar", spell = 1249637, item = 249726, l = 275, y = 275, g = 275 },
+    { en = "Elementium Bar", spell = 22967, item = 17771, l = 300, y = 310, g = 320 },
+    { en = "Heavy Thorium Bar", spell = 1306126, item = 251291, l = 300, y = 300, g = 315 },
+    { en = "Obsidian-Infused Thorium Bar", spell = 1213638, item = 234003, l = 315, y = 315, g = 330 },
+}
+for _, tpl in ipairs(SMELTING) do
+    tpl.smelt = true
+    tpl.aliases = { "#" .. tpl.item, (tpl.en:lower():gsub("[%p%s]", "")) }
+end
+BT.SMELTING = SMELTING
+
+-- Recipes no data source names a teacher for, taken by hand from Wowhead's "Taught by" tab (Forever section,
+-- checked 2026-12-17). Strange Child has no fixed position (Wowhead: Eastern Kingdoms), so no waypoint for it.
+local DISCOLORED_TEACHERS = {
+    { id = 1937, n = "Apothecary Renferrel", de = "Apotheker Renferrel", f = "H", m = 1421, x = 42.8, y = 40.9 },
+    { n = "Strange Child", de = "Seltsames Kind", f = "AH", m = 13, nowhere = true },
+}
+BT.RECIPE_TEACHERS = {
+    ["Lesser Discolored Healing Potion"] = DISCOLORED_TEACHERS,
+    ["Discolored Healing Potion"] = DISCOLORED_TEACHERS,
+    ["Greater Discolored Healing Potion"] = DISCOLORED_TEACHERS,
+    ["Superior Discolored Healing Potion"] = DISCOLORED_TEACHERS,
+}
+
+-- "Apotheker Renferrel (Silberwald), Seltsames Kind (Östliche Königreiche)" for the own faction
+function BT.RecipeTeacherText(en)
+    local teachers = BT.RECIPE_TEACHERS[en]
+    if not teachers then return nil end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local letter = (faction == "Alliance" and "A") or (faction == "Horde" and "H") or nil
+    local parts = {}
+    for _, npc in ipairs(teachers) do
+        if not letter or npc.f:find(letter, 1, true) then
+            local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(npc.m)
+            local zone = info and Plain(info.name)
+            local where = zone and (npc.nowhere and L["%s, kein fester Ort"]:format(zone) or zone)
+            parts[#parts + 1] = BT.NpcName(npc) .. (where and (" (" .. where .. ")") or "")
+        end
+    end
+    return #parts > 0 and table.concat(parts, ", ") or nil
+end
+
+-- Find the template (BT.RECIPE_TEMPLATES, for Mining BT.SMELTING) for a route step or a material
 local function TemplateFor(profKey, step, itemKey)
     local itemID = itemKey and BT.ITEMS[itemKey] and BT.ITEMS[itemKey].id
     local stepItem
@@ -27,7 +85,8 @@ local function TemplateFor(profKey, step, itemKey)
         if id then stepItem = id end
     end
     local function Search(prof)
-        for _, tpl in ipairs((BT.RECIPE_TEMPLATES or {})[prof] or {}) do
+        local list = prof == "mining" and SMELTING or (BT.RECIPE_TEMPLATES or {})[prof] or {}
+        for _, tpl in ipairs(list) do
             if step and (tpl.en == step.en or (stepItem and tpl.item == stepItem)) then return tpl end
             if itemID and tpl.item == itemID then return tpl end
         end
@@ -41,6 +100,9 @@ local function TemplateFor(profKey, step, itemKey)
         local tpl = Search(prof)
         if tpl then return tpl, prof end
     end
+    -- bars: only smelting makes them (materials list has no profession context)
+    local tpl = Search("mining")
+    if tpl then return tpl, "mining" end
 end
 BT.CraftTemplateFor = TemplateFor
 
@@ -208,7 +270,10 @@ function BT.CraftOrFindRecipe(profKey, step, itemKey, count)
     local tag = "|cffffcc00BerufeTracker:|r "
     local rec = BT.me and BT.db.chars[BT.me]
     local hasProf = rec and rec.skills and (rec.skills[prof] or 0) > 0
-    if KnownByMe(tpl) and hasProf then
+    -- smelting: the recipe scan only knows what the Mining window has shown once; Copper comes with Mining,
+    -- the others count as learned once the skill allows them (opening the window does no harm otherwise)
+    local smeltOk = tpl.smelt and hasProf and (tpl.auto or (rec.skills[prof] or 0) >= (tpl.l or 1))
+    if (KnownByMe(tpl) or smeltOk) and hasProf then
         return BT.OpenCraft(prof, tpl.spell, count)
     end
     local name = BT.StepName and step and BT.StepName(step) or (BT.ItemName and itemKey and BT.ItemName(itemKey)) or tpl.en
@@ -241,6 +306,20 @@ function BT.CraftOrFindRecipe(profKey, step, itemKey, count)
         end
         local where = BT.RecipeWhere and BT.RecipeWhere(step and step.rc or tpl.rc)
         print(tag .. L["Rezept fehlt: %s"]:format(name) .. (where and (" - " .. (where:gsub("\n", "; "))) or (" - " .. L["kein Händler bekannt"])))
+        return true
+    end
+    if tpl.src == "U" then
+        local teachers = BT.RECIPE_TEACHERS[tpl.en]
+        local located = {}
+        for _, npc in ipairs(teachers or {}) do
+            if npc.x then located[#located + 1] = npc end
+        end
+        local list = #located > 0 and BT.NearestNpcs({ npcs = located }) or {}
+        if #list > 0 then
+            BT.CycleWaypoint("teacher:" .. tpl.en, list, L["Rezept lernen: %s"]:format(name), L["Lehrer %d von %d"])
+        end
+        local who = BT.RecipeTeacherText(tpl.en)
+        print(tag .. L["Rezept fehlt: %s"]:format(name) .. " - " .. (who and L["Gelehrt von: %s"]:format(who) or L["Quelle unbekannt"]))
         return true
     end
     local rank = RankFor(prof, tpl.l)

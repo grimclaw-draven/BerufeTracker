@@ -42,30 +42,67 @@ end
 
 -- What a character needs themselves: base materials and intermediates they do not craft themselves.
 -- Self-crafted intermediates count via their raw materials (otherwise double).
-local function Wanted(res, key) return res.need > 0 and not (BT.RECIPES[key] and res.crafts > 0) end
+-- Intermediates the recipient crafts himself only count through their raw materials; but if he lacks the profession
+-- that makes it (e.g. bars need Mining for smelting), the finished item itself is wanted.
+local function CanCraft(id, key)
+    if not BT.CraftTemplateFor then return true end
+    local _, prof = BT.CraftTemplateFor(nil, nil, key)
+    if not prof then return true end
+    local rec = BT.db and BT.db.chars[id]
+    return (rec and rec.skills and rec.skills[prof] or 0) > 0
+end
 
--- Own demand of the logged-in character: covered first from bags, then mail, then bank.
--- Returns per material what should come from the bank, and what is left over in bags/bank.
+local function Wanted(res, key, id)
+    if res.need <= 0 then return false end
+    if not (BT.RECIPES[key] and res.crafts > 0) then return true end
+    return id ~= nil and not CanCraft(id, key)
+end
+
+-- What the other characters (same faction, no guild bank, not hidden) still need: { {id, result} }
+local function Others()
+    local list = {}
+    for _, id in ipairs(BT.CharIds()) do
+        if id ~= BT.me and not BT.IsGuild(id) and not BT.IsIgnored(id) and BT.SameFaction(id) then
+            list[#list + 1] = { id = id, result = BT.CharNeed(id) }
+        end
+    end
+    return list
+end
+
+-- Stock of the logged-in character, split into own demand and what goes to the other characters.
+-- Spare = bags + mail + bank minus own demand; of that, the others get what they still miss. Items in the bags
+-- count for the others first: what was already taken out for them stays theirs (previously the own demand,
+-- covered from the bags first, swallowed it and the bank kept offering the same amount again).
+-- fromBank = own demand still in the bank; spareBags/spareBank = for the others, in the bags / still in the bank.
 local function MyStock()
     local me = BT.me
     local rec = me and BT.db and BT.db.chars[me]
     if not rec then return nil end
     local mine = BT.CharNeed(me)
+    local others = Others()
+    local want = {}
+    for _, other in ipairs(others) do
+        for key, res in pairs(other.result) do
+            if res.missing > 0 and Wanted(res, key, other.id) then want[key] = (want[key] or 0) + res.missing end
+        end
+    end
     local bags, bank, mail = rec.bags or {}, rec.bank or {}, (BT.Source(me, "mail") or {})
     local fromBank, spareBags, spareBank = {}, {}, {}
     local keys = {}
     for key in pairs(bags) do keys[key] = true end
     for key in pairs(bank) do keys[key] = true end
     for key in pairs(keys) do
-        local left = mine[key] and mine[key].need or 0
-        local useBags = math.min(bags[key] or 0, left)
-        left = left - useBags - math.min(mail[key] or 0, left - useBags)
-        local useBank = math.min(bank[key] or 0, math.max(0, left))
+        local inBags, inBank, inMail = bags[key] or 0, bank[key] or 0, mail[key] or 0
+        local own = mine[key] and mine[key].need or 0
+        local forOthers = math.min(want[key] or 0, math.max(0, inBags + inBank + inMail - own))
+        local othersInBags = math.min(inBags, forOthers)
+        local left = math.max(0, own - (inBags - othersInBags) - inMail)
+        local useBank = math.min(inBank, left)
         fromBank[key] = useBank
-        spareBags[key] = (bags[key] or 0) - useBags
-        spareBank[key] = (bank[key] or 0) - useBank
+        spareBags[key] = othersInBags
+        spareBank[key] = math.min(inBank - useBank, forOthers - othersInBags)
     end
-    return { need = mine, bags = bags, fromBank = fromBank, spareBags = spareBags, spareBank = spareBank }
+    return { need = mine, bags = bags, fromBank = fromBank, spareBags = spareBags, spareBank = spareBank, others = others }
 end
 
 -- Bank: amount per material the logged-in character should take from the bank for their own professions.
@@ -88,17 +125,15 @@ function BT.MailSuggestions()
     local bags, bank = {}, {}
     for key, n in pairs(stock.spareBags) do bags[key] = n end
     for key, n in pairs(stock.spareBank) do bank[key] = n end
-    for _, id in ipairs(BT.CharIds()) do
-        if id ~= BT.me and not BT.IsGuild(id) and not BT.IsIgnored(id) and BT.SameFaction(id) then
-            local result = BT.CharNeed(id)
-            for key, res in pairs(result) do
-                local inBags, inBank = bags[key] or 0, bank[key] or 0
-                if res.missing > 0 and Wanted(res, key) and inBags + inBank > 0 then
-                    local send = math.min(res.missing, inBags)
-                    local later = math.min(res.missing - send, inBank)
-                    bags[key], bank[key] = inBags - send, inBank - later
-                    list[#list + 1] = { who = id, key = key, count = send, bank = later, missing = res.missing }
-                end
+    for _, other in ipairs(stock.others) do
+        local id = other.id
+        for key, res in pairs(other.result) do
+            local inBags, inBank = bags[key] or 0, bank[key] or 0
+            if res.missing > 0 and Wanted(res, key, id) and inBags + inBank > 0 then
+                local send = math.min(res.missing, inBags)
+                local later = math.min(res.missing - send, inBank)
+                bags[key], bank[key] = inBags - send, inBank - later
+                list[#list + 1] = { who = id, key = key, count = send, bank = later, missing = res.missing }
             end
         end
     end
@@ -136,6 +171,33 @@ local function FreeBagSlot(reserved)
                 if not reserved[bag .. ":" .. slot] and not C_Container.GetContainerItemInfo(bag, slot) then
                     return bag, slot
                 end
+            end
+        end
+    end
+end
+
+-- Largest stack of an item (nil if unknown)
+local function MaxStack(itemID)
+    if not itemID then return nil end
+    local size
+    if C_Item and C_Item.GetItemMaxStackSizeByID then
+        size = C_Item.GetItemMaxStackSizeByID(itemID)
+    elseif GetItemInfo then
+        size = select(8, GetItemInfo(itemID))
+    end
+    if type(size) ~= "number" or (issecretvalue and issecretvalue(size)) then return nil end
+    return size
+end
+
+-- Bag slot with a stack of the same material that still has room: fill it up before opening a new stack.
+local function PartialStack(key, maxStack)
+    if not maxStack or maxStack <= 1 then return nil end
+    for _, bag in ipairs(BT.BagContainers()) do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            local count = info and tonumber(info.stackCount)
+            if info and count and count < maxStack and ItemKey(info) == key then
+                return bag, slot, maxStack - count, info.isLocked
             end
         end
     end
@@ -197,8 +259,20 @@ function Step(token)
     local stack = tonumber(info.stackCount) or 1
     local take = math.min(stack, job.count - job.done)
     local target, targetSlot
+    local merge = false
     if job.kind == "bank" then
-        target, targetSlot = FreeBagSlot(state.reserved)
+        local room, locked
+        target, targetSlot, room, locked = PartialStack(job.key, MaxStack(info.itemID))
+        if target and locked then
+            job.tries = job.tries + 1
+            if job.tries > MAX_TRIES then table.remove(queue, 1) end
+            return Next(STEP_DELAY, token)
+        end
+        if target then
+            take, merge = math.min(take, room), true -- never more than fits, nothing stays on the cursor
+        else
+            target, targetSlot = FreeBagSlot(state.reserved)
+        end
         if not target then return Finish(L["Taschen voll – Rest bleibt in der Bank."]) end
     else
         target = FreeMailSlot()
@@ -208,11 +282,13 @@ function Step(token)
     if take < stack then C_Container.SplitContainerItem(bag, slot, take) else C_Container.PickupContainerItem(bag, slot) end
     if job.kind == "bank" then
         C_Container.PickupContainerItem(target, targetSlot)
-        state.reserved[target .. ":" .. targetSlot] = true
+        -- a new stack's slot is taken; a stack being filled up may be filled further
+        if not merge then state.reserved[target .. ":" .. targetSlot] = true end
     else
         ClickSendMailItemButton(target)
     end
-    job.used[bag .. ":" .. slot] = true
+    -- a source stack only partly taken stays usable for the rest
+    if take >= stack then job.used[bag .. ":" .. slot] = true end
     job.done, job.tries = job.done + take, 0
     state.moved = state.moved + 1
     Next(STEP_DELAY, token)

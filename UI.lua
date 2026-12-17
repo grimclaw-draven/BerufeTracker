@@ -278,7 +278,12 @@ local function StepTooltip(row)
     local step, prof = row.entry.step, row.entry.prof
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine(BT.StepName(step), 1, 1, 1)
-    GameTooltip:AddLine(({ R = L["Benötigt ein Rezept-Item"], T = L["Beim Lehrer"], A = L["Automatisch gelernt"] })[step.src] or " ", 0.7, 0.7, 0.7)
+    local teachers = BT.UNKNOWN_SOURCE and BT.UNKNOWN_SOURCE[step.en] and BT.RecipeTeacherText and BT.RecipeTeacherText(step.en)
+    if teachers then
+        GameTooltip:AddLine(L["Gelehrt von: %s"]:format(teachers), 0.7, 0.7, 0.7, true)
+    else
+        GameTooltip:AddLine(({ R = L["Benötigt ein Rezept-Item"], T = L["Beim Lehrer"], A = L["Automatisch gelernt"] })[step.src] or " ", 0.7, 0.7, 0.7)
+    end
     if step.src == "R" then
         local state, who = BT.RecipeStatus(step, prof)
         GameTooltip:AddLine(" ")
@@ -303,7 +308,20 @@ local function StepTooltip(row)
         -- only own recipe steps are computed by chance; other guides have already included their amounts
         if step.y then GameTooltip:AddLine(L["Voraussichtlich nach Chance auf einen Skillpunkt"], 0.7, 0.7, 0.7) end
     end
-    if step.costMat then
+    if step.try then
+        -- try with leftover stock: why it is worth it
+        local try = step.try
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["Versuch mit vorhandenem Material, das dein Weg sonst nicht braucht"], 0.4, 0.8, 1, true)
+        GameTooltip:AddDoubleLine(L["Chance auf mindestens einen Skillpunkt mit %d×"]:format(step.c), L["ca. %d %%"]:format(math.floor(try.chance * 100 + 0.5)), 1, 0.82, 0, 1, 1, 1)
+        GameTooltip:AddDoubleLine(L["je Herstellung"], L["ca. %d %%"]:format(math.floor(try.perCraft * 100 + 0.5)), 0.7, 0.7, 0.7, 0.7, 0.7, 0.7)
+        GameTooltip:AddDoubleLine(L["Material (Verkaufswert)"], BT.Money(math.floor(try.matValue + 0.5)), 1, 0.82, 0, 1, 1, 1)
+        GameTooltip:AddDoubleLine(L["Ergebnis (Verkaufswert)"], BT.Money(math.floor(try.prodValue + 0.5)), 1, 0.82, 0, 1, 1, 1)
+        if try.saved >= 1 then
+            GameTooltip:AddDoubleLine(L["Erspart beim nächsten Schritt im Schnitt"], BT.Money(math.floor(try.saved + 0.5)), 1, 0.82, 0, 1, 1, 1)
+        end
+        GameTooltip:AddLine(L["Verkaufswert: Händlerpreis oder 95 % des AH-Preises, der höhere."], 0.7, 0.7, 0.7, true)
+    elseif step.costMat then
         -- Guide "cheapest path": costs from the current skill
         GameTooltip:AddLine(" ")
         GameTooltip:AddDoubleLine(L["Materialkosten offen"], BT.Money(step.costMat) .. (step.estimated and (" " .. L["(geschätzt)"]) or ""), 1, 0.82, 0, 1, 1, 1)
@@ -725,6 +743,11 @@ local function RecipeTag(step, profKey)
     local excluded = BT.CRAFT_EXCLUDE and BT.CRAFT_EXCLUDE[step.en]
     if excluded == "cooldown" then return "  |cffff9933[" .. L["lange Abklingzeit"] .. "]|r" end
     if excluded == "quest" then return "  |cffff9933[" .. L["nur über Quest"] .. "]|r" end
+    if step.src == "U" or (BT.UNKNOWN_SOURCE and BT.UNKNOWN_SOURCE[step.en]) then
+        if BT.RecipeStatus(step, profKey) == "known" then return "  |cff33cc33[" .. L["gelernt"] .. "]|r" end
+        if BT.RecipeTeacherText and BT.RecipeTeacherText(step.en) then return "  |cffff6666[" .. L["Rezept fehlt"] .. "]|r" end
+        return "  |cffff9933[" .. L["Quelle unbekannt"] .. "]|r"
+    end
     if step.src ~= "R" then return "" end
     local state, who = BT.RecipeStatus(step, profKey)
     if state == "known" then return "  |cff33cc33[" .. L["gelernt"] .. "]|r" end
@@ -937,8 +960,9 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
         AddRanksBefore(step.t)
         local remaining = BT.StepRemaining(step, prof.key)
         if not onlyMissing or remaining > 0 then
-            local range = step.f .. "-" .. step.t .. "  " .. BT.StepName(step)
-            local text = remaining == 0 and ("|cff777777" .. range .. "|r") or (range .. RecipeTag(step, prof.key))
+            local range = (step.try and tostring(step.f) or (step.f .. "-" .. step.t)) .. "  " .. BT.StepName(step)
+            local tag = step.try and (" |cff66ccff[" .. L["Versuch mit Vorrat"] .. "]|r") or RecipeTag(step, prof.key)
+            local text = remaining == 0 and ("|cff777777" .. range .. "|r") or (range .. tag)
             list[#list + 1] = { kind = "step", prof = prof.key, step = step, text = text,
                 right = remaining == 0 and ("|cff33cc33" .. L["fertig"] .. "|r") or (step.lump and L["offen"] or (remaining .. "×")) }
         end

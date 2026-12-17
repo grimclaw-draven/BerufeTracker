@@ -59,6 +59,8 @@ local currentProf -- profession currently being computed (for "learned" on the r
 local function LearnCost(step, profKey)
     if step.src == "A" then return 0, "auto" end
     if BT.RecipeStatus(step, profKey or currentProf) ~= "missing" then return 0, "known" end
+    -- source unknown in Forever (e.g. the "discolored" potions): usable only once learned
+    if step.src == "U" or (BT.UNKNOWN_SOURCE and BT.UNKNOWN_SOURCE[step.en]) then return UNAVAILABLE, "unknown" end
     if step.src == "R" then
         local slug = step.rc and step.rc.slug
         if not slug then return UNAVAILABLE, "unavailable" end
@@ -328,6 +330,13 @@ do
         TEMPLATES[profKey] = list
     end
 end
+-- Recipes without a known source in Forever, by English name (also for guide steps that list them as trainer recipes)
+BT.UNKNOWN_SOURCE = {}
+for _, list in pairs(TEMPLATES) do
+    for _, step in ipairs(list) do
+        if step.src == "U" then BT.UNKNOWN_SOURCE[step.en] = true end
+    end
+end
 BT.RECIPE_TEMPLATES = TEMPLATES
 
 -- Expected crafts for one skill point at skill s; nil if the recipe no longer counts there (or not yet).
@@ -583,11 +592,115 @@ local function GuideAsPlan(guide, profKey, stock, skill)
     return steps
 end
 
+-- ===== Tries with leftover stock =====
+-- A known recipe whose materials are in stock, but only for part of a skill point (e.g. 2x Blackmouth Oil at
+-- alchemy 97, 15 % per craft). The per-point planning never picks it, yet crafting it can be worth it: the
+-- materials are not needed by any way any more, the product keeps (or gains) value, and every point it
+-- yields is a point the next step does not have to pay for. Values: what you would get for it, i.e. the
+-- higher of vendor sell price and 95 % of the AH price (auction cut).
+local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local function SellValue(key, itemID)
+    local sell = key and COSTS.sell[key]
+    if not sell and itemID and GetInfo then
+        local ok, value = pcall(function() return select(11, GetInfo(itemID)) end)
+        if ok and type(value) == "number" and not (issecretvalue and issecretvalue(value)) then sell = value end
+    end
+    local entry = key and BT.db and BT.db.prices and BT.db.prices[key]
+    local ah = entry and entry.ah
+    return math.max(sell or 0, ah and ah * 0.95 or 0)
+end
+
+-- Price at a vendor with unlimited supply, else nil
+local function VendorPrice(key)
+    local price, source = BT.Price(key)
+    if price and source == BT.L["Händler"] then return price end
+    return nil
+end
+
+-- Expected skill points of n crafts from skill s on (the chance drops after each success).
+local function ExpectedPoints(step, s, n)
+    local dist, expected = { [0] = 1 }, 0
+    for _ = 1, n do
+        local nextDist = {}
+        for gained, prob in pairs(dist) do
+            local crafts = CraftsPerPoint(step, s + gained)
+            local chance = crafts and math.min(1, 1 / crafts) or 0
+            nextDist[gained] = (nextDist[gained] or 0) + prob * (1 - chance)
+            nextDist[gained + 1] = (nextDist[gained + 1] or 0) + prob * chance
+        end
+        dist = nextDist
+    end
+    for gained, prob in pairs(dist) do expected = expected + gained * prob end
+    return expected, 1 - (dist[0] or 0)
+end
+
+local MAX_TRIES = 3
+local function AddTries(plan, templates, skill, stock, mode, profKey)
+    local first
+    for _, step in ipairs(plan.steps) do
+        if step.t > skill and not step.try then first = step break end
+    end
+    local points = first and (first.t - math.max(first.f, skill)) or 0
+    local goldPerPoint = points > 0 and (first.costMat or 0) / points or 0
+    local secondsPerPoint = points > 0 and (first.seconds or 0) / points or 0
+    local tries = {}
+    currentProf = profKey
+    for _ = 1, MAX_TRIES do
+        local best
+        for _, step in ipairs(templates) do
+            local crafts = CraftsPerPoint(step, skill)
+            if crafts and LearnCost(step) == 0 and not (BT.CRAFT_EXCLUDE and BT.CRAFT_EXCLUDE[step.en])
+                and not (first and first.en == step.en) and not tries[step.en] then
+                -- materials from the leftover stock; vendor goods (vials, thread …) may be bought instead
+                local have, fromStock = math.huge, false
+                for _, r in ipairs(step.r) do
+                    local n = math.floor((stock[r[1]] or 0) / r[2])
+                    if n >= 1 then fromStock = true end
+                    if not VendorPrice(r[1]) then have = math.min(have, n) end
+                end
+                -- a whole point and more is a case for the normal planning ("Gratis-Material zuerst")
+                if fromStock and have >= 1 and have < crafts then
+                    local expected, chance = ExpectedPoints(step, skill, have)
+                    local matValue = 0
+                    for _, r in ipairs(step.r) do
+                        local need = r[2] * have
+                        local owned = math.min(need, math.max(0, stock[r[1]] or 0))
+                        matValue = matValue + SellValue(r[1]) * owned + (VendorPrice(r[1]) or 0) * (need - owned)
+                    end
+                    local prodValue = SellValue(step.out, step.item) * (step.mk or 1) * have
+                    local saved = expected * goldPerPoint
+                    local net = matValue - prodValue - saved
+                    local ok = net < 0
+                    if mode == "time" then ok = ok and have * CastTime(step) < expected * secondsPerPoint end
+                    if ok and (not best or net < best.net) then
+                        best = { step = step, n = have, net = net, expected = expected, chance = chance,
+                                 matValue = matValue, prodValue = prodValue, saved = saved }
+                    end
+                end
+            end
+        end
+        if not best then break end
+        tries[best.step.en] = true
+        for _, r in ipairs(best.step.r) do stock[r[1]] = math.max(0, (stock[r[1]] or 0) - r[2] * best.n) end
+        if best.step.out then stock[best.step.out] = (stock[best.step.out] or 0) + best.n * (best.step.mk or 1) end
+        local step = {}
+        for k, v in pairs(best.step) do step[k] = v end
+        step.f, step.t, step.c = skill, skill, best.n
+        step.costMat, step.costLearn, step.learnHow = 0, 0, "known"
+        step.seconds = best.n * CastTime(best.step)
+        local perPoint = CraftsPerPoint(best.step, skill)
+        step.try = { expected = best.expected, chance = best.chance, perCraft = perPoint and math.min(1, 1 / perPoint) or 0, matValue = best.matValue,
+                     prodValue = best.prodValue, saved = best.saved }
+        table.insert(plan.steps, 1, step)
+    end
+end
+BT.ExpectedPoints = ExpectedPoints
+
 local function ComputePlans(mode, yield)
     local priceMode = mode == "time" and "time" or "cost"
     local stock = {}
     for key, count in pairs(BT.totals or {}) do stock[key] = count end
-    local out = {}
+    local out, pending = {}, {}
     for _, prof in ipairs(BT.PROFS) do
         local templates = mode == "cheapest" and {} or TEMPLATES[prof.key]
         currentProf = prof.key
@@ -758,7 +871,12 @@ local function ComputePlans(mode, yield)
             if yield then yield() end
             stock = consumer.stock -- the rest goes to the next profession
             out[prof.key] = plan
+            if mode ~= "cheapest" and skill > 0 then pending[#pending + 1] = { prof = prof, skill = skill, templates = templates } end
         end
+    end
+    -- tries with what is left after all professions: no way needs these materials any more
+    for _, entry in ipairs(pending) do
+        AddTries(out[entry.prof.key], entry.templates, entry.skill, stock, mode, entry.prof.key)
     end
     return out
 end
