@@ -4,7 +4,8 @@
 #   python3 tools/curseforge_text.py description-md <output file>
 #       The same as Markdown (choose description type "Markdown" on CurseForge and paste).
 #   python3 tools/curseforge_text.py changelog <version> <output file>
-#       CurseForge changelog: the complete changelog of every language one after another (plain text with bullets).
+#       CurseForge changelog: the changelog of every language one after another (plain text with bullets), only the
+#       newest minor versions with their hotfixes (KEEP_MINORS), then a link to the full changelog on GitHub.
 #       Aborts if a language does not have the section for the new version yet.
 #   python3 tools/curseforge_text.py release-notes <version> <output file>
 #       GitHub release: English only, this version only (Markdown), followed by links to the other languages.
@@ -101,6 +102,37 @@ def description_md():
         parts.append(f'# BerufeTracker ({name}){note}\n\n{body}')
     return '\n\n---\n\n'.join(parts) + '\n'
 
+# The full changelog in all languages is too big for CurseForge: keep the release's minor version and the three before
+# it (e.g. 1.5.x to 1.8.x), all hotfixes included; older versions only via the link.
+KEEP_MINORS = 4
+OLDER = {None: 'Older versions', 'de': 'Ältere Versionen', 'fr': 'Versions plus anciennes', 'es': 'Versiones anteriores',
+         'pt-BR': 'Versões anteriores', 'it': 'Versioni precedenti', 'ru': 'Более ранние версии', 'ko': '이전 버전',
+         'zh-CN': '更早的版本', 'zh-TW': '更早的版本'}
+
+def minor_of(head):
+    match = re.match(r'(\d+)\.(\d+)', head)
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+def recent(lines, version, code):
+    """Changelog lines without the title, only the newest KEEP_MINORS minor versions, plus the link to the rest."""
+    newest = minor_of(version)
+    keep = {newest}
+    for line in lines:
+        minor = line.startswith('## ') and minor_of(line[3:].strip())
+        if minor and minor < newest and len(keep) < KEEP_MINORS: keep.add(minor)
+    out, inside, cut = [], True, False
+    for line in lines:
+        if line.startswith('# '): continue  # title "# Changelog"
+        if line.startswith('## '):
+            minor = minor_of(line[3:].strip())
+            inside = minor is None or minor in keep
+            cut = cut or not inside
+        if inside: out.append(line)
+    if cut:
+        url = f'https://github.com/{REPO}/blob/main/{path_of("changelog", code)}'
+        out += ['', f'{OLDER[code]}: {url}']
+    return out
+
 def changelog(version):
     sections, missing = [], []
     for code, name in LANGS:
@@ -109,8 +141,7 @@ def changelog(version):
         if not version_section(lines, version):
             missing.append(path)
             continue
-        body = [l for l in lines if not l.startswith('# ')]  # drop the title "# Changelog"
-        sections.append(('BerufeTracker', name, plain(body, bullets=True)))
+        sections.append(('BerufeTracker', name, plain(recent(lines, version, code), bullets=True)))
     if missing:
         sys.exit(f'Changelog for {version} missing in: {", ".join(missing)}')
     return join(sections)
