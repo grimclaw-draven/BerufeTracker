@@ -29,6 +29,8 @@ local function IsExpanded(profKey)
     return BT.IsCurrentProf(profKey)
 end
 
+local MENU_PAD = 12 -- Abstand innerhalb des Spiel-Rahmens
+
 local function ShowMenu(anchor, options, width, selected, onPick)
     local menu = window.filterMenu
     if menu:IsShown() and menu.anchor == anchor then
@@ -44,9 +46,12 @@ local function ShowMenu(anchor, options, width, selected, onPick)
         if not button then
             button = CreateFrame("Button", nil, menu)
             button:SetHeight(20)
-            button:SetPoint("TOPLEFT", 4, -4 - (index - 1) * 20)
-            button:SetPoint("RIGHT", -4, 0)
+            button:SetPoint("TOPLEFT", MENU_PAD, -MENU_PAD - (index - 1) * 20)
+            button:SetPoint("RIGHT", -MENU_PAD, 0)
             button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+            -- jede zweite Zeile leicht abgesetzt, die gewählte golden hinterlegt
+            button.stripe = button:CreateTexture(nil, "BACKGROUND")
+            button.stripe:SetAllPoints()
             button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             button.label:SetPoint("LEFT", 4, 0)
             button.label:SetPoint("RIGHT", -4, 0)
@@ -55,6 +60,11 @@ local function ShowMenu(anchor, options, width, selected, onPick)
             menu.buttons[index] = button
         end
         button.label:SetText((option.value == selected and "|cffffd100" or "|cffffffff") .. option.text .. "|r")
+        if option.value == selected then
+            button.stripe:SetColorTexture(0.8, 0.65, 0.2, 0.25)
+        else
+            button.stripe:SetColorTexture(1, 1, 1, index % 2 == 0 and 0.04 or 0)
+        end
         button:SetScript("OnClick", function()
             menu:Hide()
             onPick(option.value)
@@ -67,10 +77,10 @@ local function ShowMenu(anchor, options, width, selected, onPick)
     local widest = width
     for index = 1, #options do
         local w = menu.buttons[index].label:GetStringWidth()
-        if type(w) == "number" then widest = math.max(widest, math.ceil(w) + 24) end
+        if type(w) == "number" then widest = math.max(widest, math.ceil(w) + 16 + 2 * MENU_PAD) end
     end
     menu:SetWidth(math.min(widest, 760))
-    menu:SetHeight(8 + #options * 20)
+    menu:SetHeight(2 * MENU_PAD + #options * 20)
     menu:Show()
 end
 
@@ -414,6 +424,18 @@ local function CreateRow()
         BT.Update()
     end)
 
+    -- farbiger Hintergrund eines Blocks (Tab Charaktere: Fraktion)
+    row.tint = row:CreateTexture(nil, "BACKGROUND", nil, -8)
+    row.tint:SetAllPoints()
+    row.tint:Hide()
+    -- Fraktionsbanner/Gildensymbol rechts unter der Kopfzeile, über den folgenden Zeilen
+    row.badgeFrame = CreateFrame("Frame", nil, row)
+    row.badgeFrame:SetSize(30, 30)
+    row.badgeFrame:SetFrameLevel(row:GetFrameLevel() + 5)
+    row.badge = row.badgeFrame:CreateTexture(nil, "ARTWORK")
+    row.badge:SetAllPoints()
+    row.badgeFrame:Hide()
+
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(18, 18)
     row.icon:SetPoint("LEFT", 4, 0)
@@ -557,6 +579,14 @@ local function ConfigureRow(row, entry)
     -- senkrechter Strich: durch alles, was zu einem Beruf gehört, und vom "[-]" des Berufs abwärts
     row.guide:SetShown(entry.child or entry.hasChildren or entry.kind == "step" or entry.kind == "trainer")
     row.line:SetShown(entry.kind == "divider")
+    if entry.tint then row.tint:SetColorTexture(unpack(entry.tint)) end
+    row.tint:SetShown(entry.tint ~= nil)
+    if entry.badge then
+        row.badge:SetTexture(entry.badge)
+        row.badgeFrame:ClearAllPoints()
+        row.badgeFrame:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", -8, -2)
+    end
+    row.badgeFrame:SetShown(entry.badge ~= nil)
     row.icon:SetShown(isItem)
     row.barBg:SetShown(isItem)
     row.barFill:SetShown(isItem)
@@ -565,7 +595,7 @@ local function ConfigureRow(row, entry)
     row.guideButton:SetShown(entry.guideTitle ~= nil)
     if entry.guideTitle then row.guideButton:SetText(entry.guideTitle) end
     row.right:SetText(entry.right or "")
-    local rightInset = isItem and -342 or ((entry.kind == "step" or entry.kind == "trainer") and -60) or (entry.kind == "info" and -6) or (entry.kind == "prof" and -292) or -190
+    local rightInset = isItem and -342 or ((entry.kind == "step" or entry.kind == "trainer") and -60) or (entry.kind == "info" and -(entry.padRight or 6)) or (entry.kind == "prof" and -292) or -190
 
     row.text:ClearAllPoints()
     local left = (isItem and 6 + INDENT + 22) or (entry.child and PROF_X + INDENT)
@@ -1050,8 +1080,16 @@ local function CharProfessions(id)
     return #parts > 0 and table.concat(parts, ", ") or nil
 end
 
+-- Farbe und Banner je Fraktion (Gildenbank: Gildensymbol)
+local FACTION_STYLE = {
+    Alliance = { tint = { 0.15, 0.3, 0.75, 0.16 }, banner = "Interface\\Icons\\INV_BannerPVP_02", color = "|cff4f8fff" },
+    Horde = { tint = { 0.75, 0.12, 0.1, 0.16 }, banner = "Interface\\Icons\\INV_BannerPVP_01", color = "|cffff4f4f" },
+}
+local NEUTRAL_TINT = { 0.5, 0.5, 0.5, 0.08 }
+local GUILD_ICON = "Interface\\Icons\\INV_Shirt_GuildTabard_01"
+
 local function BuildChars(list)
-    local ids = BT.CharOrder()
+    local ids, mineCount = BT.CharOrder()
     local chars, banks, money = 0, 0, 0
     for _, id in ipairs(ids) do
         if BT.IsGuild(id) then banks = banks + 1 else chars = chars + 1 end
@@ -1065,9 +1103,29 @@ local function BuildChars(list)
         local info = BT.CharInfo(id)
         local guildBank = BT.IsGuild(id)
         local ignored = BT.IsIgnored(id)
+        local faction = guildBank and BT.BankFaction(id) or BT.CharFaction(id)
+        local style = FACTION_STYLE[faction]
+        local tint = style and style.tint or NEUTRAL_TINT
+        -- Überschrift über der eigenen Fraktion
+        if index == 1 and mineCount and mineCount > 0 then
+            local own = UnitFactionGroup and UnitFactionGroup("player")
+            local ownStyle = FACTION_STYLE[own]
+            if ownStyle then
+                local name = (own == "Alliance" and FACTION_ALLIANCE) or (own == "Horde" and FACTION_HORDE) or own
+                list[#list + 1] = { kind = "info", height = 18, text = ownStyle.color .. name .. "|r  |cff999999" .. L["zählt mit"] .. "|r" }
+            end
+        end
         if index > 1 then list[#list + 1] = { kind = "gap", height = 6 } end
+        -- Überschrift vor der anderen Fraktion
+        if mineCount and index == mineCount + 1 then
+            local name = (faction == "Alliance" and FACTION_ALLIANCE) or (faction == "Horde" and FACTION_HORDE) or faction or ""
+            list[#list + 1] = { kind = "divider", height = 10 }
+            list[#list + 1] = { kind = "info", height = 18, text = (style and style.color or "|cffcccccc") .. name .. "|r  |cff999999" .. L["andere Fraktion, zählt nicht mit"] .. "|r" }
+        end
         list[#list + 1] = {
             kind = "char",
+            tint = tint,
+            badge = guildBank and GUILD_ICON or (style and style.banner) or nil,
             text = ColorName(id, info.class) .. (id == BT.me and ("  |cffffd100(" .. L["aktiv"] .. ")|r") or "") .. (guildBank and ("  |cff999999(" .. L["Gildenbank"] .. ")|r") or ""),
             right = SectionState(id, "bags") .. " / " .. SectionState(id, "bank") .. " / " .. SectionState(id, "mail"),
             checked = not ignored,
@@ -1086,13 +1144,13 @@ local function BuildChars(list)
             if info.guild then parts[#parts + 1] = L["Gilde:"] .. " <" .. info.guild .. ">" end
             if info.money then parts[#parts + 1] = L["Gold:"] .. " " .. BT.Money(info.money) end
         end
-        if not BT.SameFaction(id) then parts[#parts + 1] = "|cffff6666" .. L["andere Fraktion, zählt nicht mit"] .. "|r"
-        elseif ignored then parts[#parts + 1] = "|cffff9933" .. L["zählt nicht mit"] .. "|r" end
-        if #parts > 0 then list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. table.concat(parts, "  ·  ") .. "|r" } end
+        -- andere Fraktion steht schon in der Überschrift
+        if not (mineCount and index > mineCount) and ignored then parts[#parts + 1] = "|cffff9933" .. L["zählt nicht mit"] .. "|r" end
+        if #parts > 0 then list[#list + 1] = { kind = "info", height = 16, tint = tint, padRight = 44, text = "|cff999999" .. table.concat(parts, "  ·  ") .. "|r" } end
         -- Zeile 2: Berufe mit Skill
         if not guildBank then
             local profs = CharProfessions(id)
-            list[#list + 1] = { kind = "info", height = 16, text = profs and ("|cff999999" .. L["Berufe:"] .. "|r " .. profs)
+            list[#list + 1] = { kind = "info", height = 16, tint = tint, padRight = 44, text = profs and ("|cff999999" .. L["Berufe:"] .. "|r " .. profs)
                 or ("|cff999999" .. L["Berufe unbekannt – einmal mit diesem Charakter einloggen"] .. "|r") }
         end
         -- Zeile 3: Materialien
@@ -1100,7 +1158,7 @@ local function BuildChars(list)
         local text = count > 0 and L["Materialien: %s Stück (%d verschiedene), davon %s gebraucht"]:format(BT.Format(count), kinds, BT.Format(needed))
             or L["Materialien: keine"]
         if value > 0 then text = text .. ", " .. L["Wert ca. %s"]:format(BT.Money(value)) end
-        list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. text .. "|r" }
+        list[#list + 1] = { kind = "info", height = 16, tint = tint, padRight = 44, text = "|cff999999" .. text .. "|r" }
     end
     list[#list + 1] = { kind = "gap", height = 12 }
     list[#list + 1] = { kind = "divider", height = 6 }
@@ -1339,15 +1397,25 @@ local function CreateWindow()
     f.costLine:SetPoint("BOTTOMLEFT", 12, 30)
     f.costLine:SetPoint("BOTTOMRIGHT", -12, 30)
 
-    f.filterMenu = CreateFrame("Frame", nil, f)
+    f.filterMenu = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f.filterMenu:SetSize(380, 40)
     f.filterMenu:SetPoint("TOPLEFT", f.filter, "BOTTOMLEFT", 0, -2)
     f.filterMenu:SetFrameStrata("DIALOG")
     f.filterMenu:SetClampedToScreen(true)
     f.filterMenu:EnableMouse(true)
-    local menuBackground = f.filterMenu:CreateTexture(nil, "BACKGROUND")
-    menuBackground:SetAllPoints()
-    menuBackground:SetColorTexture(0.05, 0.05, 0.07, 0.97)
+    -- Menü im Rahmen der Spiel-Auswahllisten, Grund wie das BerufeTracker-Fenster (Marmor des Innenbereichs)
+    if f.filterMenu.SetBackdrop then
+        f.filterMenu:SetBackdrop({
+            bgFile = "Interface\\FrameGeneral\\UI-Background-Marble",
+            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+            tile = true, tileSize = 256, edgeSize = 32,
+            insets = { left = 11, right = 12, top = 12, bottom = 11 },
+        })
+    else
+        local menuBackground = f.filterMenu:CreateTexture(nil, "BACKGROUND")
+        menuBackground:SetAllPoints()
+        menuBackground:SetColorTexture(0.05, 0.05, 0.07, 0.97)
+    end
     f.filterMenu.buttons = {}
     f.filterMenu:Hide()
 

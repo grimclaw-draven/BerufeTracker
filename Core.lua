@@ -512,26 +512,64 @@ function BT.CharIds()
     return list
 end
 
--- Reihenfolge im Tab Charaktere: aktiver Charakter, andere Charaktere, dann Gildenbanken in der Reihenfolge
--- der Charaktere ihrer Gilde (Bank der Gilde des ersten Charakters zuerst), unbekannte Gilden zuletzt.
+-- Fraktion einer Gildenbank: eigene Angabe (Bagnon), sonst die eines bekannten Charakters dieser Gilde.
+function BT.BankFaction(id)
+    local faction = BT.CharFaction(id)
+    if faction then return faction end
+    local guild = id:sub(1, -2)
+    for _, other in ipairs(BT.CharIds()) do
+        if not BT.IsGuild(other) and BT.CharInfo(other).guild == guild then
+            faction = BT.CharFaction(other)
+            if faction then return faction end
+        end
+    end
+    return nil
+end
+
+-- Zählt der Charakter (oder die Gildenbank) zur Fraktion des eingeloggten? Unbekannt zählt mit.
+local function InMyFaction(id)
+    if not BT.IsGuild(id) then return BT.SameFaction(id) end
+    local mine = UnitFactionGroup("player")
+    if mine ~= "Alliance" and mine ~= "Horde" then return true end
+    local theirs = BT.BankFaction(id)
+    return theirs == nil or theirs == mine
+end
+BT.InMyFaction = InMyFaction
+
+-- Reihenfolge im Tab Charaktere: zuerst die eigene Fraktion (aktiver Charakter, dann die anderen nach Stufe
+-- absteigend, dann ihre Gildenbanken in der Reihenfolge der Charaktere ihrer Gilde), danach die andere Fraktion
+-- genauso. Zweiter Rückgabewert: Anzahl der Einträge der eigenen Fraktion.
 function BT.CharOrder()
-    local chars, banks = {}, {}
+    local groups = { { chars = {}, banks = {} }, { chars = {}, banks = {} } }
     for _, id in ipairs(BT.CharIds()) do
-        if BT.IsGuild(id) then banks[#banks + 1] = id elseif id ~= BT.me then chars[#chars + 1] = id end
+        local group = groups[InMyFaction(id) and 1 or 2]
+        if BT.IsGuild(id) then group.banks[#group.banks + 1] = id elseif id ~= BT.me then group.chars[#group.chars + 1] = id end
     end
-    if DB.chars[BT.me] or BT.imported[BT.me] then table.insert(chars, 1, BT.me) end
-    local rank = {}
-    for index, id in ipairs(chars) do
-        local guild = BT.CharInfo(id).guild
-        if guild and not rank[guild] then rank[guild] = index end
+    local result, mineCount = {}, 0
+    for index, group in ipairs(groups) do
+        local chars = group.chars
+        local level = {}
+        for _, id in ipairs(chars) do level[id] = tonumber(BT.CharInfo(id).level) or -1 end
+        table.sort(chars, function(a, b)
+            if level[a] ~= level[b] then return level[a] > level[b] end
+            return BT.Before(a, b)
+        end)
+        if index == 1 and (DB.chars[BT.me] or BT.imported[BT.me]) then table.insert(chars, 1, BT.me) end
+        local rank = {}
+        for position, id in ipairs(chars) do
+            local guild = BT.CharInfo(id).guild
+            if guild and not rank[guild] then rank[guild] = position end
+        end
+        table.sort(group.banks, function(a, b)
+            local ra, rb = rank[a:sub(1, -2)] or math.huge, rank[b:sub(1, -2)] or math.huge
+            if ra ~= rb then return ra < rb end
+            return a < b
+        end)
+        for _, id in ipairs(chars) do result[#result + 1] = id end
+        for _, id in ipairs(group.banks) do result[#result + 1] = id end
+        if index == 1 then mineCount = #result end
     end
-    table.sort(banks, function(a, b)
-        local ra, rb = rank[a:sub(1, -2)] or math.huge, rank[b:sub(1, -2)] or math.huge
-        if ra ~= rb then return ra < rb end
-        return a < b
-    end)
-    for _, id in ipairs(banks) do chars[#chars + 1] = id end
-    return chars
+    return result, mineCount
 end
 
 -- Stufe, Gold, Gilde, Klasse eines Charakters: eigener Login hat Vorrang, sonst Bagnon.
