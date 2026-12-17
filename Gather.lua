@@ -657,6 +657,7 @@ BT.GatherTours = Tours
 -- Spawn points and route per map: if a gathering area is active, every zone map (and the minimap of the zone
 -- you are in) shows the points and route for the same profession at the current skill, not only the clicked area
 local cache, cacheVersion = {}, 0
+local DRAW_RANK = { gray = 1, red = 2, green = 3, yellow = 4, orange = 5 } -- drawn later = on top
 local function LiveSkill(prof)
     local rec = BT.me and BT.db.chars[BT.me]
     local skill = rec and rec.skills and rec.skills[prof]
@@ -677,6 +678,14 @@ local function BuildFor(m, prof)
     local c = cache[prof .. ":" .. m]
     if c and c.key == key then return c end
     local pts = GatherPointsOf(prof, m, skill, f)
+    -- several ore types share the same spots (the game rolls the ore when it spawns): draw the most useful
+    -- color last, so it lies on top (before, red tin covered orange copper on every shared spot)
+    for i, p in ipairs(pts) do p.order = i end
+    table.sort(pts, function(a, b)
+        local ra, rb = DRAW_RANK[a.color] or 0, DRAW_RANK[b.color] or 0
+        if ra ~= rb then return ra < rb end
+        return a.order < b.order
+    end)
     c = { points = pts, key = key, prof = prof }
     if prof ~= "skinning" then
         local rect = MapRect(m)
