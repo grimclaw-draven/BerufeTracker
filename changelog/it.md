@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- Posta: il destinatario viene ora inserito con il nome completo, cognome compreso, così la lettera arriva
+- L'oggetto non si svuota più cliccando di nuovo
+- L'invio automatico ora è facoltativo («Invia posta automaticamente» nella scheda Impostazioni, disattivato per impostazione predefinita); altrimenti «Allega per …» allega soltanto e spedisci con «Invia»
+
 ## 1.7.0
 
 - Aiuto in banca e alla cassetta postale (scheda Impostazioni, disattivato per impostazione predefinita): in banca, una finestra elenca ciò che serve a questo personaggio per le sue professioni e ciò che serve agli altri tuoi personaggi dalla tua banca; «Prendi tutto il necessario» lo mette nelle borse

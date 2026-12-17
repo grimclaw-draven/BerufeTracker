@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- Courrier : le destinataire est maintenant indiqué avec son nom complet, nom de famille compris, pour que la lettre arrive
+- L'objet ne se vide plus quand vous cliquez à nouveau
+- L'envoi automatique est désormais facultatif (« Envoyer le courrier automatiquement » dans l'onglet Options, désactivé par défaut) ; sinon « Joindre pour … » joint seulement et vous envoyez avec « Envoyer »
+
 ## 1.7.0
 
 - Aide à la banque et à la boîte aux lettres (onglet Options, désactivée par défaut) : à la banque, une fenêtre liste ce dont ce personnage a besoin pour ses métiers et ce dont vos autres personnages ont besoin dans votre banque ; « Prendre tout le nécessaire » le place dans vos sacs

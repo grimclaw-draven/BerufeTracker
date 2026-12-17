@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- Post: Der Empfänger wird jetzt mit vollem Namen samt Nachnamen eingetragen, damit der Brief ankommt
+- Der Betreff wird beim erneuten Klick nicht mehr leer
+- Automatisch abschicken ist jetzt optional („Post automatisch abschicken“ im Tab Einstellungen, standardmäßig aus); sonst hängt „Für … anhängen“ nur an und du schickst mit „Senden“ ab
+
 ## 1.7.0
 
 - Hilfe an Bank und Briefkasten (Tab Einstellungen, standardmäßig aus): An der Bank zeigt ein Fenster, was dieser Charakter für seine Berufe braucht und was deine anderen Charaktere aus deiner Bank brauchen; „Alles Benötigte entnehmen“ legt es in die Taschen

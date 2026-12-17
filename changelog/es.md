@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- Correo: el destinatario se pone ahora con el nombre completo, apellido incluido, para que la carta llegue
+- El asunto ya no se vacía al volver a hacer clic
+- El envío automático ahora es opcional («Enviar correo automáticamente» en la pestaña Opciones, desactivado por defecto); si no, «Adjuntar para …» solo adjunta y lo envías con «Enviar»
+
 ## 1.7.0
 
 - Ayuda en el banco y el buzón (pestaña Opciones, desactivada por defecto): en el banco, una ventana muestra lo que este personaje necesita para sus profesiones y lo que tus otros personajes necesitan de tu banco; «Sacar todo lo necesario» lo pasa a tus bolsas

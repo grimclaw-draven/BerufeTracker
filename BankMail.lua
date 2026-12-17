@@ -27,6 +27,10 @@ local function Prefix(text) print("|cffffcc00BerufeTracker:|r " .. text) end
 
 -- Name für das Empfängerfeld: Forever-Schlüssel sind "Vorname Nachname", verschickt wird an den Vornamen.
 function BT.MailName(id) return (id:match("^(%S+)")) or id end
+-- Post nach dem Anhängen gleich abschicken? (Einstellung, Standard aus)
+function BT.MailAutoSendOn() return BT.db and BT.db.opt and BT.db.opt.mailAutoSend == true or false end
+-- Empfänger für die Post: in WoW Forever der komplette Name mit Nachname (wie der Charakter-Schlüssel).
+function BT.MailRecipient(id) return id end
 
 local function Sorted(list)
     table.sort(list, function(a, b)
@@ -267,7 +271,7 @@ function BT.MailPrepare(who, items)
     if MailFrame and SendMailFrame and not SendMailFrame:IsShown() and MailFrameTab_OnClick then
         pcall(MailFrameTab_OnClick, nil, 2)
     end
-    local name = BT.MailName(who)
+    local name = BT.MailRecipient(who)
     local current = SendMailNameEditBox:GetText() or ""
     if current ~= "" and current:lower() ~= name:lower() then
         -- anderer Empfänger mit Anhängen: nicht mischen
@@ -278,8 +282,16 @@ function BT.MailPrepare(who, items)
     end
     SendMailNameEditBox:SetText(name)
     if SendMailNameEditBox.ClearFocus then SendMailNameEditBox:ClearFocus() end
-    if SendMailSubjectEditBox and SendMailSubjectEditBox.SetText then SendMailSubjectEditBox:SetText("") end
-    Start("mail", items, nil, function() SendNow(name, items) end)
+    -- Betreff gleich eintragen (bleibt beim erneuten Klick stehen, eigener Betreff wird nicht überschrieben)
+    if SendMailSubjectEditBox and SendMailSubjectEditBox.SetText and items[1] then
+        local subject = SendMailSubjectEditBox:GetText() or ""
+        if subject == "" then SendMailSubjectEditBox:SetText(BT.ItemName(items[1].key) or "") end
+    end
+    if BT.MailAutoSendOn() then
+        Start("mail", items, nil, function() SendNow(name, items) end)
+    else
+        Start("mail", items, L["Angehängt – jetzt mit „Senden“ abschicken."])
+    end
 end
 
 -- Verschickte Materialien sofort beim Empfänger als Post zählen (bis er seinen Briefkasten öffnet).
@@ -293,8 +305,8 @@ local function NoteSend(recipient)
         local key = (itemID or name) and BT.ItemKeyFromLink(itemID, name and ("[" .. name .. "]"))
         if key then items[key] = (items[key] or 0) + (tonumber(count) or 1) end
     end
-    local to = recipient:match("^([^%s%-]+)")
-    pendingSend = (to and next(items)) and { to = to:lower(), name = to, items = items } or nil
+    local to = recipient:match("^%s*(.-)%s*$")
+    pendingSend = (to ~= "" and next(items)) and { to = to:lower(), name = to, items = items } or nil
 end
 
 local function ApplySend()
@@ -302,8 +314,18 @@ local function ApplySend()
     pendingSend = nil
     if not (sent and BT.db) then return end
     Prefix(L["An %s gesendet."]:format(sent.name))
+    -- zuerst der volle Name, sonst (nur Vorname eingetippt) der Vorname
+    local target
+    for id in pairs(BT.db.chars) do
+        if id ~= BT.me and id:lower() == sent.to then target = id end
+    end
+    if not target then
+        for id in pairs(BT.db.chars) do
+            if id ~= BT.me and BT.MailName(id):lower() == sent.to then target = id end
+        end
+    end
     for id, rec in pairs(BT.db.chars) do
-        if BT.MailName(id):lower() == sent.to and id ~= BT.me then
+        if id == target then
             local mail = {}
             for key, count in pairs(BT.Source(id, "mail") or {}) do mail[key] = count end
             for key, count in pairs(sent.items) do mail[key] = (mail[key] or 0) + count end
@@ -565,7 +587,7 @@ local function RefreshMail()
     if #entries == 0 and not running then return panel:Hide() end
     Fill(panel, entries)
     local first = groups[1]
-    panel.button:SetText(running and L["Stopp"] or (first and L["An %s senden"]:format(BT.MailName(first.who))) or "")
+    panel.button:SetText(running and L["Stopp"] or (first and (BT.MailAutoSendOn() and L["An %s senden"] or L["Für %s anhängen"]):format(BT.MailName(first.who))) or "")
     panel.button:SetEnabled(true)
     panel.button.group = first
     if not panel:IsShown() then

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- Correio: o destinatário agora é preenchido com o nome completo, incluindo o sobrenome, para a carta chegar
+- O assunto não fica mais vazio ao clicar de novo
+- O envio automático agora é opcional ("Enviar correio automaticamente" na aba Configurações, desligado por padrão); senão "Anexar para …" só anexa e você envia com "Enviar"
+
 ## 1.7.0
 
 - Ajuda no banco e na caixa de correio (aba Configurações, desligada por padrão): no banco, uma janela lista o que este personagem precisa para as profissões e o que seus outros personagens precisam do seu banco; "Retirar tudo o que é necessário" coloca nas bolsas

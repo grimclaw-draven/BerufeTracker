@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- Mail: the recipient is now filled in with the full name including surname, so the letter reaches your character
+- The subject no longer becomes empty when you click again
+- Sending automatically is now optional ("Mail automatically" in the Settings tab, off by default); otherwise "Attach for …" only attaches and you send it with "Send"
+
 ## 1.7.0
 
 - Bank and mail help (Settings tab, off by default): at the bank, a window lists what this character needs for their professions and what your other characters need from your bank; "Take everything needed" moves it into your bags

@@ -4,7 +4,7 @@ local L = BT.L
 
 local WIDTH, ROW_HEIGHT, MATERIALS, ROUTE, CHARS, SETTINGS = 700, 22, 1, 2, 3, 4
 local MIN_WIDTH, MIN_HEIGHT, CONTENT_TOP, CONTENT_BOTTOM = 700, 360, 84, 32
-local SETTINGS_HEIGHT = 480 -- Tab Einstellungen passt ganz hinein
+local SETTINGS_HEIGHT = 504 -- Tab Einstellungen passt ganz hinein
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local tab, window = ROUTE, nil
 local rows = {}
@@ -1154,6 +1154,7 @@ function BT.RefreshSettings()
     window.nodeGlow:SetChecked(BT.NodeGlowOn and BT.NodeGlowOn() or false)
     window.nodeSound:SetChecked(BT.NodeSoundOn and BT.NodeSoundOn() or false)
     window.stockHelper:SetChecked(BT.db.opt.stockHelper == true)
+    window.mailAutoSend:SetChecked(BT.db.opt.mailAutoSend == true)
 end
 
 function BT.RefreshUI()
@@ -1467,10 +1468,24 @@ local function CreateWindow()
     f.stockHelper:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L["Hilfe an Bank und Briefkasten"], 1, 1, 1)
-        GameTooltip:AddLine(L["An der Bank: was dieser Charakter für seine Berufe braucht und was deine anderen Charaktere brauchen; ein Knopf legt es in die Taschen. Am Briefkasten: was deine anderen Charaktere brauchen und du in den Taschen übrig hast; ein Klick schickt es ab."], 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(L["An der Bank: was dieser Charakter für seine Berufe braucht und was deine anderen Charaktere brauchen; ein Knopf legt es in die Taschen. Am Briefkasten: was deine anderen Charaktere brauchen und du in den Taschen übrig hast; ein Klick hängt es an."], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
     f.stockHelper:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- Post ohne eigenen Klick auf "Senden" abschicken (Standard aus)
+    f.mailAutoSend = Check(-400, L["Post automatisch abschicken"], 20)
+    f.mailAutoSend:SetScript("OnClick", function(self)
+        BT.db.opt.mailAutoSend = self:GetChecked() and true or nil
+        if BT.RefreshStockPanels then BT.RefreshStockPanels() end
+    end)
+    f.mailAutoSend:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L["Post automatisch abschicken"], 1, 1, 1)
+        GameTooltip:AddLine(L["An: der Knopf am Briefkasten hängt alles an und schickt den Brief gleich ab. Aus: er hängt nur an, abschicken musst du selbst mit „Senden“."], 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    f.mailAutoSend:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     f.scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
     f.scroll:SetPoint("TOPLEFT", 12, -106)
