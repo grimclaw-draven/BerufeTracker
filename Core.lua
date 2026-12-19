@@ -632,7 +632,18 @@ function BT.FocusChar()
     return nil
 end
 
--- Skill for route and guides: manual value, else the selected character, else the best character.
+-- The logged-in character counts first for collective filters, if they have learned the profession and are not hidden.
+-- Returns their skill and id, else nil.
+local function OwnSkill(profKey)
+    local me = BT.me
+    local rec = me and DB.chars[me]
+    local rank = rec and rec.skills and rec.skills[profKey]
+    if rank and not BT.IsIgnored(me) then return rank, me end
+    return nil
+end
+
+-- Skill for route and guides: manual value, else the selected character, else the logged-in character if they have
+-- learned the profession, else the best character.
 function BT.Skill(profKey)
     local override = DB.opt.skill[profKey]
     if override then return override, "manuell" end
@@ -641,6 +652,8 @@ function BT.Skill(profKey)
         local skills = DB.chars[focus].skills
         return (skills and skills[profKey]) or 0, focus
     end
+    local own, ownId = OwnSkill(profKey)
+    if own then return own, ownId end
     local best, who = 0, nil
     for id, rec in pairs(DB.chars) do
         local rank = not BT.IsIgnored(id) and rec.skills and rec.skills[profKey]
@@ -662,7 +675,7 @@ function BT.RecipeStatus(step, profKey)
     local only
     if profKey then
         -- cache the route character per profession (asked very often during calculations)
-        local stamp = tostring(BT.solveStamp) .. "|" .. tostring(DB.opt.matFilter)
+        local stamp = tostring(BT.solveStamp) .. "|" .. tostring(DB.opt.matFilter) .. "|" .. tostring(BT.me)
         if ownerStamp ~= stamp then ownerCache, ownerStamp = {}, stamp end
         local cached = ownerCache[profKey]
         if cached == nil then
@@ -710,8 +723,9 @@ end
 local function ProfessionOwner(profKey)
     local focus = BT.FocusChar()
     if focus then return DB.chars[focus] end
-    local me = DB.chars[BT.me]
-    if me and me.skills and me.skills[profKey] then return me end
+    -- a manual skill override makes BT.Skill return "manuell" instead of a character, so ask OwnSkill first
+    local _, own = OwnSkill(profKey)
+    if own then return DB.chars[own] end
     local _, who = BT.Skill(profKey)
     return who and DB.chars[who] or nil
 end
@@ -956,10 +970,13 @@ function BT.FilterChars()
     return list
 end
 
--- Highest skill of a profession among the own faction's characters (manual value takes precedence).
+-- Skill of a profession for the material list: manual value, else the logged-in character if they learned it,
+-- else the highest among the own faction's characters.
 local function BestSkill(profKey)
     local override = DB.opt.skill[profKey]
     if override then return override, "manuell" end
+    local own, ownId = OwnSkill(profKey)
+    if own then return own, ownId end
     local best, who = 0, nil
     for id, rec in pairs(DB.chars) do
         local rank = not BT.IsIgnored(id) and BT.SameFaction(id) and rec.skills and rec.skills[profKey]
