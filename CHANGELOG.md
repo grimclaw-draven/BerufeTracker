@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4
+
+- World map and minimap: only Herbalism and Mining are shown now, Skinning is gone from the map; clicking a Skinning area in the route just opens the map
+- Filter “Learned professions (best character)”: the note now says that your current character comes first and the best one only counts if yours lacks the profession
+
 ## 1.8.3
 
 - Route: with several characters selected (e.g. “All characters (learned professions)”), skill and steps now come from the character you are playing if they have the profession, instead of the character with the highest skill; professions only another character has still show that character's route

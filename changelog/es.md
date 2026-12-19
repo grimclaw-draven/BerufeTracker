@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4
+
+- Mapa del mundo y minimapa: ahora solo se muestran Herboristería y Minería, Desuello ya no aparece en el mapa; al hacer clic en una zona de desuello de la ruta solo se abre el mapa
+- Filtro «Profesiones aprendidas (mejor personaje)»: la nota indica ahora que primero cuenta tu personaje actual y el mejor solo si el tuyo no tiene la profesión
+
 ## 1.8.3
 
 - Ruta: con varios personajes seleccionados (p. ej. «Todos los personajes (profesiones aprendidas)»), la habilidad y los pasos son ahora los del personaje con el que juegas si tiene la profesión, en lugar de los del personaje con más habilidad; las profesiones que solo tiene otro personaje siguen mostrando la ruta de ese personaje

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4
+
+- Mapa-múndi e minimapa: agora só aparecem Herborismo e Mineração, Esfolamento saiu do mapa; clicar em uma área de esfolamento da rota apenas abre o mapa
+- Filtro “Profissões aprendidas (melhor personagem)”: a nota agora diz que seu personagem atual conta primeiro e o melhor só se o seu não tiver a profissão
+
 ## 1.8.3
 
 - Rota: com vários personagens selecionados (p. ex. “Todos os personagens (profissões aprendidas)”), a habilidade e os passos agora são os do personagem com que você está jogando, se ele tiver a profissão, em vez dos do personagem com a maior habilidade; profissões que só outro personagem tem continuam mostrando a rota desse personagem

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4
+
+- Carte du monde et minicarte : seuls Herboristerie et Minage sont désormais affichés, Dépeçage n'apparaît plus sur la carte ; un clic sur une zone de dépeçage du parcours ouvre seulement la carte
+- Filtre « Métiers appris (meilleur personnage) » : la note indique désormais que votre personnage actuel compte en premier et le meilleur seulement si le vôtre n'a pas le métier
+
 ## 1.8.3
 
 - Parcours : avec plusieurs personnages sélectionnés (p. ex. « Tous les personnages (métiers appris) »), la compétence et les étapes sont désormais celles du personnage que vous jouez s'il a le métier, au lieu de celles du personnage le plus avancé ; les métiers que seul un autre personnage possède affichent toujours le parcours de ce personnage

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4
+
+- Mappa del mondo e minimappa: ora vengono mostrati solo Erbalismo ed Estrazione, Scuoiatura non compare più sulla mappa; un clic su una zona di scuoiatura del percorso apre solo la mappa
+- Filtro «Professioni apprese (miglior personaggio)»: la nota ora dice che conta prima il personaggio attuale e il migliore solo se il tuo non ha la professione
+
 ## 1.8.3
 
 - Percorso: con più personaggi selezionati (ad es. «Tutti i personaggi (professioni apprese)»), abilità e passaggi sono ora quelli del personaggio con cui giochi, se ha la professione, invece di quelli del personaggio con l'abilità più alta; le professioni che ha solo un altro personaggio mostrano ancora il percorso di quel personaggio

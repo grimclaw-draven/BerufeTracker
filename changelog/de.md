@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4
+
+- Weltkarte und Minimap: Es werden nur noch Kräuterkunde und Bergbau angezeigt, Kürschnerei ist von der Karte entfernt; ein Klick auf ein Kürschner-Gebiet in der Route öffnet nur die Karte
+- Filter „Gelernte Berufe (bester Charakter)“: Der Hinweis sagt jetzt, dass dein aktueller Charakter zuerst zählt und der beste nur, wenn deiner den Beruf nicht hat
+
 ## 1.8.3
 
 - Route: Bei mehreren Charakteren (z. B. „Alle Charaktere (gelernte Berufe)“) zählen jetzt Skill und Schritte des eingeloggten Charakters, wenn er den Beruf hat, statt des Charakters mit dem höchsten Skill; Berufe, die nur ein anderer Charakter hat, zeigen weiter dessen Route
