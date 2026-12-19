@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Parcours : avec plusieurs personnages sélectionnés (p. ex. « Tous les personnages (métiers appris) »), la compétence et les étapes sont désormais celles du personnage que vous jouez s'il a le métier, au lieu de celles du personnage le plus avancé ; les métiers que seul un autre personnage possède affichent toujours le parcours de ce personnage
+
 ## 1.8.2
 
 - Carte du monde : quand plusieurs minerais partagent un point d'apparition, la couleur la plus utile est désormais dessinée au-dessus (le cuivre orange n'est plus caché sous l'étain rouge)

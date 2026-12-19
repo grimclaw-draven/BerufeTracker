@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Route: with several characters selected (e.g. “All characters (learned professions)”), skill and steps now come from the character you are playing if they have the profession, instead of the character with the highest skill; professions only another character has still show that character's route
+
 ## 1.8.2
 
 - World map: where several ore types share a spawn spot, the most useful color is now drawn on top (orange copper is no longer hidden under red tin)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Rota: com vários personagens selecionados (p. ex. “Todos os personagens (profissões aprendidas)”), a habilidade e os passos agora são os do personagem com que você está jogando, se ele tiver a profissão, em vez dos do personagem com a maior habilidade; profissões que só outro personagem tem continuam mostrando a rota desse personagem
+
 ## 1.8.2
 
 - Mapa-múndi: quando vários minérios compartilham um ponto de surgimento, a cor mais útil agora fica por cima (o cobre laranja não fica mais escondido sob o estanho vermelho)

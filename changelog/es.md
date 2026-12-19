@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Ruta: con varios personajes seleccionados (p. ej. «Todos los personajes (profesiones aprendidas)»), la habilidad y los pasos son ahora los del personaje con el que juegas si tiene la profesión, en lugar de los del personaje con más habilidad; las profesiones que solo tiene otro personaje siguen mostrando la ruta de ese personaje
+
 ## 1.8.2
 
 - Mapa del mundo: cuando varios minerales comparten un punto de aparición, el color más útil se dibuja ahora encima (el cobre naranja ya no queda oculto bajo el estaño rojo)

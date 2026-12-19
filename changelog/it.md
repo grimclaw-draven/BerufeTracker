@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Percorso: con più personaggi selezionati (ad es. «Tutti i personaggi (professioni apprese)»), abilità e passaggi sono ora quelli del personaggio con cui giochi, se ha la professione, invece di quelli del personaggio con l'abilità più alta; le professioni che ha solo un altro personaggio mostrano ancora il percorso di quel personaggio
+
 ## 1.8.2
 
 - Mappa del mondo: quando più minerali condividono un punto di comparsa, il colore più utile ora viene disegnato sopra (il rame arancione non è più nascosto sotto lo stagno rosso)

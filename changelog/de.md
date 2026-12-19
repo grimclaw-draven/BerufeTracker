@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+
+- Route: Bei mehreren Charakteren (z. B. „Alle Charaktere (gelernte Berufe)“) zählen jetzt Skill und Schritte des eingeloggten Charakters, wenn er den Beruf hat, statt des Charakters mit dem höchsten Skill; Berufe, die nur ein anderer Charakter hat, zeigen weiter dessen Route
+
 ## 1.8.2
 
 - Weltkarte: Teilen sich mehrere Erzarten eine Fundstelle, liegt jetzt die nützlichste Farbe oben (oranges Kupfer wird nicht mehr von rotem Zinn verdeckt)
