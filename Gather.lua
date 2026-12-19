@@ -6,8 +6,9 @@
 --   Fishing:    chance to catch anything at all (Fishing skill points do not depend on the area)
 -- The skill range "from-to" of a map is the range in which it is at least half as good as at its best
 -- point: shows when switching is worthwhile. Ranked by value at the current skill and proximity.
--- A click on an area sets a waypoint at the densest spot, shows the matching spawn points on the world
--- map and minimap and a route through them (BT.db.opt.gatherMap); a second click hides it again.
+-- A click on a Herbalism/Mining area opens its map and shows the matching spawn points and a route through
+-- them on the world map and minimap (BT.db.opt.gatherMap); right-click toggles the display. Skinning and
+-- Fishing areas only open the map.
 local _, BT = ...
 local L = BT.L
 
@@ -582,14 +583,34 @@ local function Tour(points, start, aspect)
 end
 BT.GatherTour = Tour
 
--- Active gathering professions on the map (several at once possible: Herbalism, Mining, Skinning).
--- opt.gatherProfs = { [profession] = true } (nil = display off); opt.gatherMap = last clicked area (waypoint).
-local OVERLAY_PROFS = { "herbalism", "mining", "skinning" }
+-- Active gathering professions on the map (several at once possible). Only Herbalism and Mining are ever drawn
+-- (world map, minimap) or offered in the selection panel; this list is the single source of truth for that.
+-- Skinning and Fishing zones in the route only open the map.
+-- opt.gatherProfs = { [profession] = true } (nil = display off); opt.gatherMap = last clicked area.
+local OVERLAY_PROFS = { "herbalism", "mining" }
+local OVERLAY_SET = {}
+for _, prof in ipairs(OVERLAY_PROFS) do OVERLAY_SET[prof] = true end
+local ActiveProfs
+-- the display counts as on only if at least one drawable profession is selected
 local function OverlayOn()
-    local opt = BT.db and BT.db.opt
-    return opt ~= nil and (opt.gatherProfs ~= nil or opt.gatherMap ~= nil)
+    return #ActiveProfs() > 0
 end
-local function ActiveProfs()
+-- Drops entries of professions that are no longer drawn (old saved variables: skinning) so no stale state remains
+local function Sanitize()
+    local opt = BT.db and BT.db.opt
+    if not opt then return end
+    if type(opt.gatherProfs) == "table" then
+        for prof in pairs(opt.gatherProfs) do
+            if not OVERLAY_SET[prof] then opt.gatherProfs[prof] = nil end
+        end
+        if not next(opt.gatherProfs) then opt.gatherProfs, opt.gatherMap = nil, nil end
+    else
+        opt.gatherProfs = nil
+    end
+    if type(opt.gatherMap) == "table" and not OVERLAY_SET[opt.gatherMap.prof] then opt.gatherMap = nil end
+end
+BT.GatherSanitize = Sanitize
+function ActiveProfs()
     local opt = BT.db and BT.db.opt
     local out = {}
     if not opt then return out end
@@ -599,9 +620,10 @@ local function ActiveProfs()
     return out
 end
 BT.GatherActiveProfs = ActiveProfs
+BT.GatherOverlayOn = OverlayOn
 -- for callers that only want to know whether anything is shown at all
 local function Current()
-    return OverlayOn() and (BT.db.opt.gatherMap or {}) or nil
+    return OverlayOn() and (BT.db.opt.gatherMap or {}) or nil -- {} when only the panel selection is active
 end
 
 -- Points for the route: only what gives skill points (orange/yellow/green), unless only red/gray is selected;
@@ -666,7 +688,7 @@ local function LiveSkill(prof)
 end
 local function BuildFor(m, prof)
     prof = prof or ActiveProfs()[1]
-    if not (prof and m and MapNodes(prof)[m]) then return nil end
+    if not (prof and OVERLAY_SET[prof] and m and MapNodes(prof)[m]) then return nil end
     local skill = LiveSkill(prof)
     local f = ColorFilter()
     local fkey = f and table.concat({ f.gray and "g" or "", f.green and "G" or "", f.yellow and "y" or "", f.orange and "o" or "", f.red and "r" or "" }) or "all"
@@ -687,13 +709,11 @@ local function BuildFor(m, prof)
         return a.order < b.order
     end)
     c = { points = pts, key = key, prof = prof }
-    if prof ~= "skinning" then
-        local rect = MapRect(m)
-        local aspect = rect and rect.w / rect.h or 1.5
-        local route = RoutePoints(pts, aspect)
-        c.tours = Tours(route, aspect)
-        c.tour = c.tours[1] -- largest group
-    end
+    local rect = MapRect(m)
+    local aspect = rect and rect.w / rect.h or 1.5
+    local route = RoutePoints(pts, aspect)
+    c.tours = Tours(route, aspect)
+    c.tour = c.tours[1] -- largest group
     cache[prof .. ":" .. m] = c
     return c
 end
@@ -705,14 +725,12 @@ local comboCache = {}
 local function CombineOn()
     local opt = BT.db and BT.db.opt
     if not opt or opt.gatherCombine == false then return false end
-    local n = 0
-    for _, prof in ipairs(ActiveProfs()) do if prof ~= "skinning" then n = n + 1 end end
-    return n >= 2
+    return #ActiveProfs() >= 2
 end
 BT.GatherCombineOn = CombineOn
 local function CombinedTour(m, builds)
     local keys = {}
-    for _, b in ipairs(builds) do if b.prof ~= "skinning" then keys[#keys + 1] = b.key end end
+    for _, b in ipairs(builds) do keys[#keys + 1] = b.key end
     if #keys < 2 then return nil end
     local key = table.concat(keys, "|")
     local c = comboCache[m]
@@ -721,7 +739,7 @@ local function CombinedTour(m, builds)
     local aspect = rect and rect.w / rect.h or 1.5
     local all = {}
     for _, b in ipairs(builds) do
-        if b.prof ~= "skinning" then for _, p in ipairs(b.points) do all[#all + 1] = p end end
+        for _, p in ipairs(b.points) do all[#all + 1] = p end
     end
     local route = RoutePoints(all, aspect)
     local tours = Tours(route, aspect)
@@ -758,14 +776,17 @@ end
 BT.GatherSpots = Spots
 
 -- Click on an area: add the profession to the map and open the area's map (there you see all
--- spawn points and the route; a waypoint would be redundant)
+-- spawn points and the route; a waypoint would be redundant). Professions that are not drawn (Skinning,
+-- Fishing) only open the map and leave the current display untouched.
 function BT.ShowGatherZone(prof, zone, skill)
     local opt = BT.db.opt
-    opt.gatherProfs = opt.gatherProfs or {}
-    if prof ~= "fishing" then opt.gatherProfs[prof] = true end
-    opt.gatherMap = { prof = prof, m = zone.m, skill = skill }
-    opt.gatherHidden, opt.gatherPanelHidden = nil, nil
-    Rebuild()
+    if OVERLAY_SET[prof] then
+        opt.gatherProfs = opt.gatherProfs or {}
+        opt.gatherProfs[prof] = true
+        opt.gatherMap = { prof = prof, m = zone.m, skill = skill }
+        opt.gatherHidden, opt.gatherPanelHidden = nil, nil
+        Rebuild()
+    end
     if C_Map and C_Map.OpenWorldMap and not (InCombatLockdown and InCombatLockdown()) then pcall(C_Map.OpenWorldMap, zone.m) end
     if BT.RefreshGatherOverlay then BT.RefreshGatherOverlay() end
 end
@@ -775,6 +796,7 @@ end
 -- hiding also collapses the selection panel on the map, showing expands it again
 function BT.ToggleGatherDisplay()
     local opt = BT.db.opt
+    if not OverlayOn() then return end -- nothing selected: nothing to show or hide
     if opt.gatherHidden then
         opt.gatherHidden, opt.gatherPanelHidden = nil, nil
         print("|cffffcc00BerufeTracker:|r " .. L["Fundpunkte und Rundwege eingeblendet"])
@@ -808,11 +830,10 @@ local COLORS = { orange = { 1, 0.5, 0.25 }, yellow = { 1, 1, 0 }, green = { 0.25
 
 -- Selection panel on the world map (bottom left, a bit higher: other addons' coordinate bars sit at the very bottom):
 -- All, Gray, Green, Yellow, Orange, Red; "Alle" grays out the others
--- per profession its own line color and point shape (herbs square, ore diamond, animals square without route)
+-- per profession its own line color and point shape (herbs square, ore diamond)
 local PROF_STYLE = {
     herbalism = { line = { 0.55, 1, 0.55, 0.7 }, rotate = 0 },
     mining = { line = { 0.55, 0.8, 1, 0.75 }, rotate = math.pi / 4 },
-    skinning = { line = { 1, 0.85, 0.6, 0.7 }, rotate = 0 },
 }
 local colorPanel
 local PANEL_ORDER = { "all", "gray", "green", "yellow", "orange", "red" }
@@ -823,7 +844,7 @@ local function ColorOptions()
     return opt.gatherColors
 end
 -- Icons: professions and materials (material from the data; herbs without own data record fixed, otherwise profession icon)
-local PROF_ICON = { herbalism = "Trade_Herbalism", mining = "Trade_Mining", skinning = "INV_Misc_Pelt_Wolf_01" }
+local PROF_ICON = { herbalism = "Trade_Herbalism", mining = "Trade_Mining" }
 local NODE_ICON = { ["Grabmoos"] = "INV_Misc_Herb_07", ["Winterbiss"] = "INV_Misc_Flower_03", ["Geisterpilz"] = "INV_Mushroom_08",
     ["Bergsilbersalbei"] = "INV_Misc_Herb_MountainSilverSage", ["Eiskappe"] = "INV_Misc_Herb_IceCap",
     ["Schwarzer Lotus"] = "INV_Misc_Herb_BlackLotus" }
@@ -892,7 +913,6 @@ local function NodeBox(i)
 end
 
 local COLUMN, PER_COLUMN = 182, 6
-local PANEL_PROFS = { "herbalism", "mining" } -- in the selection panel (Skinning has no spawn point list/no route)
 local PROF_Y, NODE_Y = -26, -52 -- spacing: heading -> professions -> materials
 local function RefreshPanel()
     if not colorPanel then return end
@@ -905,9 +925,6 @@ local function RefreshPanel()
     local x, maxRows, used = 4, 0, 0
     local starts = {} -- x start of each profession column (for the separators)
     for _, prof in ipairs(OVERLAY_PROFS) do
-        if prof == "skinning" then colorPanel.profBoxes[prof]:Hide() end
-    end
-    for _, prof in ipairs(PANEL_PROFS) do
         local box = colorPanel.profBoxes[prof]
         local onMap = m and MapNodes(prof)[m] ~= nil
         local show = onMap or Learned(prof) or active[prof]
@@ -921,7 +938,7 @@ local function RefreshPanel()
             box:SetPoint("TOPLEFT", colorPanel, "TOPLEFT", x, PROF_Y)
             box:SetChecked(active[prof] == true)
             local list, seen = {}, {}
-            if active[prof] and prof ~= "skinning" then
+            if active[prof] then
                 for _, kind in ipairs((m and MapNodes(prof)[m]) or {}) do
                     if kind.node and not seen[kind.node.n] then
                         seen[kind.node.n] = true
@@ -952,8 +969,7 @@ local function RefreshPanel()
     end
     for i = used + 1, #colorPanel.nodeBoxes do colorPanel.nodeBoxes[i]:Hide() end
     -- combined route: only if at least two professions with a route are active (Herbalism + Mining)
-    local routeProfs = 0
-    for _, prof in ipairs(ActiveProfs()) do if prof ~= "skinning" then routeProfs = routeProfs + 1 end end
+    local routeProfs = #ActiveProfs()
     local combo = colorPanel.comboBox
     combo:SetShown(routeProfs >= 2)
     combo:ClearAllPoints()
@@ -1022,7 +1038,9 @@ local function EnsurePanel()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("BerufeTracker")
         GameTooltip:AddLine(L["Klick: Auswahl für Fundpunkte und Rundweg ein-/ausblenden"], 1, 1, 1, true)
-        GameTooltip:AddLine(L["Rechtsklick: Fundpunkte und Rundwege ein-/ausblenden"], 1, 1, 1, true)
+        if OverlayOn() then
+            GameTooltip:AddLine(L["Rechtsklick: Fundpunkte und Rundwege ein-/ausblenden"], 1, 1, 1, true)
+        end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1139,7 +1157,7 @@ local function DrawWorldMap()
     local shown = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
     EnsurePanel()
     if colorPanel then
-        -- button on every map with herbs, ores or skinnable animals (even if nothing is switched on yet),
+        -- button on every map with herbs or ores (even if nothing is switched on yet),
         -- the panel next to it, unless it was hidden via the button
         local here = false
         for _, prof in ipairs(OVERLAY_PROFS) do
@@ -1292,6 +1310,7 @@ loader:SetScript("OnEvent", function(_, event)
         pcall(BT.LearnNodeHere)
         return
     end
+    pcall(Sanitize)
     pcall(EnsureZoneLabel)
 end)
 

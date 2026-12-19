@@ -852,12 +852,12 @@ local function GatherZoneEntry(prof, zone, skill)
             end
             GameTooltip:AddLine(" ")
         end
-        if key == "fishing" then
+        if key == "fishing" or key == "skinning" then
             GameTooltip:AddLine(L["Klick: Karte öffnen"], 0.2, 1, 0.2, true)
         else
             GameTooltip:AddLine(L["Klick: Karte öffnen mit Fundpunkten und Rundweg (auch auf der Minimap)"], 0.2, 1, 0.2, true)
         end
-        if BT.db.opt.gatherProfs or BT.db.opt.gatherMap then
+        if BT.GatherOverlayOn and BT.GatherOverlayOn() then
             GameTooltip:AddLine(L["Rechtsklick: Fundpunkte und Rundwege ein-/ausblenden"], 0.2, 1, 0.2, true)
         end
         GameTooltip:Show()
@@ -936,7 +936,7 @@ local function AddProfession(list, prof, onlyMissing, trainerOnly)
         local gatherSkill = math.max(1, BT.Skill(prof.key) or 1)
         local zones = BT.GatherZones and BT.GatherZones(prof.key, gatherSkill, 4) or {}
         if #zones > 0 then
-            list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Sammelgebiete für Skill %d (nach Dichte und Nähe; Klick zeigt Wegpunkt und Fundpunkte auf der Karte):"]:format(gatherSkill) .. "|r" }
+            list[#list + 1] = { kind = "info", height = 16, text = "|cff999999" .. L["Sammelgebiete für Skill %d (nach Dichte und Nähe):"]:format(gatherSkill) .. "|r" }
             for _, zone in ipairs(zones) do list[#list + 1] = GatherZoneEntry(prof, zone, gatherSkill) end
         end
     end
@@ -1204,7 +1204,7 @@ local function OpenFilterMenu(button)
     local options = {
         { text = L["Aktueller Charakter"] .. "  |cff999999" .. L["immer der eingeloggte Charakter"] .. "|r", value = "me" },
         { text = L["Alle Charaktere (gelernte Berufe)"] .. "  |cff999999" .. L["jeder Charakter mit seinen Berufen"] .. "|r" },
-        { text = L["Gelernte Berufe (bester Charakter)"] .. "  |cff999999" .. L["jeder gelernte Beruf einmal"] .. "|r", value = "learned" },
+        { text = L["Gelernte Berufe (bester Charakter)"] .. "  |cff999999" .. L["aktueller Charakter, sonst der beste"] .. "|r", value = "learned" },
         { text = L["Alle Berufe (auch ungelernte)"] .. "  |cff999999" .. L["jeder Beruf einmal, ungelernte ab Skill 1"] .. "|r", value = "once" },
     }
     for _, id in ipairs(BT.FilterChars()) do
@@ -1621,7 +1621,7 @@ local function FillMinimapTooltip(tip)
     tip:AddLine(" ")
     tip:AddLine(L["Klicken: Fenster öffnen"], 0.2, 1, 0.2)
     tip:AddLine(L["Ziehen: Symbol verschieben"], 0.2, 1, 0.2)
-    if BT.db and (BT.db.opt.gatherProfs or BT.db.opt.gatherMap) then
+    if BT.db and BT.GatherOverlayOn and BT.GatherOverlayOn() then
         tip:AddLine(L["Rechtsklick: Fundpunkte und Rundwege ein-/ausblenden"], 0.2, 1, 0.2)
     end
 end
