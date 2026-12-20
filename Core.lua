@@ -184,6 +184,15 @@ end
 -- Professions everywhere alphabetical by their name in the game language.
 table.sort(BT.PROFS, function(a, b) return BT.Before(BT.ProfTitle(a), BT.ProfTitle(b)) end)
 
+-- Game recipe names by lowercase English name: foreign guides sometimes spell a recipe differently from the game
+-- ("Double-Stitched" vs "Double-stitched"); all lookups (template, item, costs, translations) use step.en.
+local GAME_RECIPE = {}
+for _, list in pairs(BT.ALLREC or {}) do
+    for _, rec in ipairs(list) do
+        if rec.en then GAME_RECIPE[rec.en:lower()] = GAME_RECIPE[rec.en:lower()] or rec end
+    end
+end
+
 for _, prof in ipairs(BT.PROFS) do
     BT.PROF_BY_KEY[prof.key] = prof
     for _, name in ipairs(prof.names) do BT.PROF_BY_NAME[name:lower()] = prof.key end
@@ -191,6 +200,14 @@ for _, prof in ipairs(BT.PROFS) do
     local allSteps = { prof.steps }
     for _, guide in ipairs(prof.alts or {}) do allSteps[#allSteps + 1] = guide.steps end
     for _, steps in ipairs(allSteps) do for _, step in ipairs(steps) do
+        -- Spelling as in the game; the German name only where the guide's differs in spelling or is untranslated
+        -- (the guide's numbers stay untouched).
+        local game = step.en and GAME_RECIPE[step.en:lower()]
+        if game then
+            local guideName = step.en
+            step.en = game.en
+            if game.de and (step.n == guideName or Normalize(step.n) == Normalize(game.de)) then step.n = game.de end
+        end
         -- Names under which the client may report this recipe (recipe, result or recipe item name).
         step.aliases = { Normalize(step.n), Normalize(step.en) }
         local own = LD.s and LD.s[step.en]
