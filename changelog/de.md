@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.5
+
+- Route: Rezepte, die ein Guide anders schreibt als das Spiel (z. B. „Doppeltgenähte Wollschultern“), tragen jetzt den Namen aus dem Spiel, und ein Klick darauf öffnet wieder das Berufsfenster
+
 ## 1.8.4
 
 - Weltkarte und Minimap: Es werden nur noch Kräuterkunde und Bergbau angezeigt, Kürschnerei ist von der Karte entfernt; ein Klick auf ein Kürschner-Gebiet in der Route öffnet nur die Karte

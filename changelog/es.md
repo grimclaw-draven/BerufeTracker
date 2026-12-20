@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.5
+
+- Ruta: las recetas que una guía escribe de forma distinta al juego (p. ej. «Hombreras de lana de doble costura») muestran ahora el nombre del juego, y al hacer clic se vuelve a abrir la ventana de profesión
+
 ## 1.8.4
 
 - Mapa del mundo y minimapa: ahora solo se muestran Herboristería y Minería, Desuello ya no aparece en el mapa; al hacer clic en una zona de desuello de la ruta solo se abre el mapa

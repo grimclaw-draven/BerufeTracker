@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.5
+
+- Percorso: le ricette che una guida scrive in modo diverso dal gioco (ad es. «Spalline di lana a doppia cucitura») ora mostrano il nome del gioco, e un clic apre di nuovo la finestra della professione
+
 ## 1.8.4
 
 - Mappa del mondo e minimappa: ora vengono mostrati solo Erbalismo ed Estrazione, Scuoiatura non compare più sulla mappa; un clic su una zona di scuoiatura del percorso apre solo la mappa

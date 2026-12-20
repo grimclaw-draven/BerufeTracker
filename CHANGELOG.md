@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.5
+
+- Route: recipes a guide spells differently from the game (e.g. “Double-stitched Woolen Shoulders”) now show the game's name, and clicking them opens the profession window again
+
 ## 1.8.4
 
 - World map and minimap: only Herbalism and Mining are shown now, Skinning is gone from the map; clicking a Skinning area in the route just opens the map

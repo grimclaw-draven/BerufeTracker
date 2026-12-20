@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.5
+
+- Rota: receitas que um guia escreve de forma diferente do jogo (p. ex. “Ombreiras de Lã com Costura Dupla”) agora mostram o nome do jogo, e clicar nelas volta a abrir a janela de profissão
+
 ## 1.8.4
 
 - Mapa-múndi e minimapa: agora só aparecem Herborismo e Mineração, Esfolamento saiu do mapa; clicar em uma área de esfolamento da rota apenas abre o mapa

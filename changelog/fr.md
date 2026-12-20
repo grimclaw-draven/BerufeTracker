@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.5
+
+- Parcours : les recettes qu'un guide orthographie autrement que le jeu (p. ex. « Épaulières en laine à double couture ») affichent désormais le nom du jeu, et un clic ouvre de nouveau la fenêtre de métier
+
 ## 1.8.4
 
 - Carte du monde et minicarte : seuls Herboristerie et Minage sont désormais affichés, Dépeçage n'apparaît plus sur la carte ; un clic sur une zone de dépeçage du parcours ouvre seulement la carte
